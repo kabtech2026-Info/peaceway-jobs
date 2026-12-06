@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Send a voice note</title>
+<meta name="description" content="Can't read or write? Just record a voice note. Tell us your name, your town and the work you can do. We will call you.">
+<meta property="og:title" content="Can't read or write? Send us a voice note">
+<meta property="og:description" content="Tap the microphone and talk. We will call you back.">
+<meta property="og:image" content="https://kabtech2026-info.github.io/peaceway-jobs/images/og-voice.png">
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  body{background:#f1f5f3;font-size:17px}
+  .wrap{max-width:560px}
+  .top{background:var(--brand);color:var(--brand-ink,#fff);text-align:center;padding:22px 16px 26px}
+  .top h1{margin:6px 0 4px;font-size:26px}
+  .top p{margin:0;opacity:.9}
+  .stepc{background:#fff;border-radius:18px;padding:18px;margin:14px 0;border:1px solid var(--line)}
+  .sh{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+  .num{width:40px;height:40px;border-radius:50%;background:var(--brand);color:var(--brand-ink,#fff);font-weight:800;font-size:20px;display:flex;align-items:center;justify-content:center;flex:none}
+  .sh h2{margin:0;font-size:20px;flex:1}
+  .say{border:0;background:var(--brand-soft);border-radius:50%;width:46px;height:46px;font-size:22px;cursor:pointer;flex:none}
+  .say.playing{background:var(--accent)}
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .tile{border:3px solid var(--line);border-radius:16px;padding:16px 8px;text-align:center;cursor:pointer;background:#fff;font-weight:700;font-size:17px;margin:0}
+  .tile .ic{font-size:52px;display:block;line-height:1.1;margin-bottom:6px}
+  .tile input{position:absolute;opacity:0;pointer-events:none}
+  .tile:has(input:checked){border-color:var(--brand);background:var(--brand-soft);box-shadow:0 0 0 2px var(--brand) inset}
+  .hints{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin:4px 0 10px}
+  .hints div{text-align:center;font-size:13px;color:var(--muted);width:70px}
+  .hints span{display:block;font-size:30px}
+  .skills{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
+  .sk{border:2px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center;cursor:pointer;background:#fff;font-size:12.5px;font-weight:600;margin:0;line-height:1.2}
+  .sk span{display:block;font-size:30px;margin-bottom:3px}
+  .sk input{position:absolute;opacity:0;pointer-events:none}
+  .sk:has(input:checked){border-color:var(--brand);background:var(--brand-soft)}
+  .phone{font-size:28px;letter-spacing:2px;text-align:center;padding:14px;border:3px solid var(--line);border-radius:14px;width:100%;font-family:inherit;font-weight:700}
+  .phone:focus{outline:none;border-color:var(--brand)}
+  .helperTile{display:flex;align-items:center;gap:12px;border:2px solid var(--line);border-radius:14px;padding:12px;margin-top:12px;cursor:pointer;font-weight:600;font-size:15px}
+  .helperTile input{width:26px;height:26px;flex:none}
+  .helperTile:has(input:checked){border-color:var(--brand);background:var(--brand-soft)}
+  .send{width:100%;font-size:22px;padding:18px;border-radius:16px;margin:6px 0 10px}
+  .opt{color:var(--muted);font-weight:500;font-size:14px}
+  .wa-alt{display:flex;align-items:center;gap:12px;background:#fff;border:2px dashed #9be3b6;border-radius:16px;padding:14px;text-decoration:none;color:var(--text);margin:14px 0}
+  .wa-alt .ic{font-size:36px}
+  .done{text-align:center;padding:30px 10px}
+  .done .big{font-size:90px;line-height:1}
+  .done .ref{font-size:30px;font-weight:800;letter-spacing:2px;background:#fff;border-radius:12px;padding:8px 18px;display:inline-block;margin:10px 0;border:2px solid var(--line)}
+  .small{font-size:13px;color:var(--muted);text-align:center}
+</style>
+<script src="assets/theme.js"></script>
+</head>
+<body>
+<div class="top">
+  <div style="font-size:48px">🎤</div>
+  <h1>Talk to us</h1>
+  <p>No reading or writing needed. Record your voice, and we will call you.</p>
+</div>
+
+<div class="wrap" id="formView">
+  <!-- 1 -->
+  <div class="stepc">
+    <div class="sh"><div class="num">1</div><h2>Who are you?</h2><button class="say" data-say="1" aria-label="Listen">🔊</button></div>
+    <div class="tiles">
+      <label class="tile"><input type="radio" name="who" value="seeker" checked><span class="ic">👷🏾</span>I want work</label>
+      <label class="tile"><input type="radio" name="who" value="employer"><span class="ic">🏪</span>I want workers</label>
+    </div>
+    <div id="jobNote" class="small" style="margin-top:10px"></div>
+  </div>
+
+  <!-- 2 -->
+  <div class="stepc">
+    <div class="sh"><div class="num">2</div><h2>Tap 🎤 and talk</h2><button class="say" data-say="2" aria-label="Listen">🔊</button></div>
+    <div class="hints" id="hintsSeeker">
+      <div><span>👤</span>Your name</div><div><span>📍</span>Your town</div><div><span>🛠️</span>Work you can do</div><div><span>🗓️</span>When you can start</div>
+    </div>
+    <div class="hints" id="hintsEmployer" hidden>
+      <div><span>👤</span>Your name</div><div><span>🏪</span>Your business</div><div><span>👷🏾</span>Workers you need</div><div><span>📍</span>Where</div>
+    </div>
+    <div id="rec"></div>
+  </div>
+
+  <!-- 3 -->
+  <div class="stepc">
+    <div class="sh"><div class="num">3</div><h2 id="skTitle">Work you can do <span class="opt">(optional)</span></h2><button class="say" data-say="3" aria-label="Listen">🔊</button></div>
+    <p class="opt" style="margin:-4px 0 8px">Tap a picture group, then tap the work.</p>
+    <div id="skills"></div>
+  </div>
+
+  <!-- 4 -->
+  <div class="stepc">
+    <div class="sh"><div class="num">4</div><h2>📞 Phone number</h2><button class="say" data-say="4" aria-label="Listen">🔊</button></div>
+    <input class="phone" id="phone" type="tel" inputmode="numeric" maxlength="13" placeholder="024 000 0000" autocomplete="tel">
+    <label class="helperTile"><input type="checkbox" id="isHelper"><span style="font-size:30px">🤝</span>This number is my friend's or family member's</label>
+  </div>
+
+  <div class="msg" id="msg"></div>
+  <button class="btn accent send" id="send">✅ Send</button>
+  <p class="small">By sending, you agree that <span class="co"></span> may keep your voice note and call you about jobs.</p>
+
+  <a class="wa-alt" id="waAlt" hidden target="_blank" rel="noopener">
+    <span class="ic">💬</span><span><b>Or send a voice note on WhatsApp</b><br><span class="opt">Opens WhatsApp. Hold the 🎤 button and talk.</span></span>
+  </a>
+  <p class="small" style="margin:18px 0 40px"><a href="index.html">Can read? Use the full form →</a></p>
+</div>
+
+<div class="wrap" id="doneView" hidden>
+  <div class="done">
+    <div class="big">✅</div>
+    <h1 style="margin:10px 0 4px">Thank you!</h1>
+    <p style="font-size:20px;margin:0">📞 We will call you.</p>
+    <div class="ref" id="ref"></div>
+    <p class="small">Show this number if you call us or visit our office.</p>
+    <button class="say" data-say="done" style="width:64px;height:64px;font-size:30px;margin:10px auto" aria-label="Listen">🔊</button>
+    <div style="margin-top:20px"><a class="btn ghost" href="voice.html">🎤 Send another</a></div>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="assets/voice.js"></script>
+<script src="assets/work.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const JOB_ID = new URLSearchParams(location.search).get("job") || "";
+const WHO = new URLSearchParams(location.search).get("who");
+document.querySelectorAll(".co").forEach(x => x.textContent = CONFIG.COMPANY);
+document.title = CONFIG.COMPANY + " – Send a voice note";
+
+const rec = new VoiceRecorder($("rec"), {max: CONFIG.MAX_VOICE_SECONDS || 180, big: true});
+buildWorkPicker($("skills"), "work", {style: "tiles"});
+
+if(WHO === "employer") document.querySelector('[name=who][value=employer]').checked = true;
+function whoChanged(){
+  const emp = document.querySelector('[name=who]:checked').value === "employer";
+  $("hintsSeeker").hidden = emp; $("hintsEmployer").hidden = !emp;
+  $("skTitle").innerHTML = (emp ? "Workers you need" : "Work you can do") + ' <span class="opt">(optional)</span>';
+  updateWa();
+}
+document.querySelectorAll('[name=who]').forEach(r => r.addEventListener("change", whoChanged));
+
+function updateWa(){
+  if(!CONFIG.WHATSAPP_NUMBER) return;
+  const emp = document.querySelector('[name=who]:checked').value === "employer";
+  $("waAlt").hidden = false;
+  $("waAlt").href = "https://wa.me/" + CONFIG.WHATSAPP_NUMBER.replace(/\D/g,"") + "?text=" + encodeURIComponent(emp ? "🎤 Voice note: I need workers" : "🎤 Voice note: I am looking for work");
+}
+whoChanged();
+
+if(JOB_ID){
+  apiGet({action:"job", id: JOB_ID}).then(r => { if(r.ok) $("jobNote").innerHTML = `Job: <b>${esc(r.job.title)} – ${esc(r.job.location)}</b>`; }).catch(()=>{});
+}
+
+/* Optional spoken instructions: put your own recordings (e.g. in Twi) in the audio/ folder:
+   audio/voice-1.mp3 … voice-4.mp3 and voice-done.mp3. Buttons hide automatically if a file is missing. */
+let playing = null;
+document.querySelectorAll(".say").forEach(b => {
+  const a = new Audio("audio/voice-" + b.dataset.say + ".mp3");
+  a.preload = "metadata";
+  a.addEventListener("error", () => b.style.visibility = "hidden");
+  a.addEventListener("ended", () => b.classList.remove("playing"));
+  b.onclick = () => {
+    if(playing && playing !== a){ playing.pause(); playing.currentTime = 0; document.querySelectorAll(".say.playing").forEach(x => x.classList.remove("playing")); }
+    if(a.paused){ a.play().catch(()=>{}); b.classList.add("playing"); playing = a; } else { a.pause(); b.classList.remove("playing"); }
+  };
+});
+
+const fail = t => { $("msg").textContent = t; $("msg").className = "msg err"; $("msg").scrollIntoView({block:"center", behavior:"smooth"}); };
+$("send").onclick = async () => {
+  $("msg").className = "msg";
+  if(!rec.has()) return fail("🎤 Please record your voice first (step 2).");
+  const d = $("phone").value.replace(/\D/g,"");
+  if(!(/^0\d{9}$/.test(d) || /^233\d{9}$/.test(d))) { $("phone").focus(); return fail("📞 Please type a phone number with 10 digits, e.g. 024 000 0000."); }
+  const btn = $("send"); btn.disabled = true; btn.textContent = "⏳ Sending…";
+  try{
+    const audio = await rec.get();
+    const res = await apiPost({
+      formType:"voice", who: document.querySelector('[name=who]:checked').value, phone: d, isHelper: $("isHelper").checked,
+      skills: [...document.querySelectorAll("#skills input:checked")].map(x => x.value), jobId: JOB_ID, audio
+    });
+    if(!res.ok) throw new Error(res.error || "Error");
+    $("ref").textContent = res.ref;
+    $("formView").hidden = true; $("doneView").hidden = false; window.scrollTo(0,0);
+  }catch(e){
+    fail("❌ Not sent. Check your internet and tap ✅ Send again. (" + e.message + ")");
+  }finally{ btn.disabled = false; btn.textContent = "✅ Send"; }
+};
+</script>
+</body>
+</html>

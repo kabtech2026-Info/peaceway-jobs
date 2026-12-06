@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Recruiter dashboard</title>
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  body{background:#eef2f0}
+  .wrapx{max-width:1200px;margin:0 auto;padding:0 16px}
+  /* login */
+  .login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+  .login .card{max-width:380px;width:100%;text-align:center}
+  /* top */
+  .bar{background:var(--brand);color:var(--brand-ink,#fff);position:sticky;top:0;z-index:20}
+  .bar .wrapx{display:flex;align-items:center;gap:12px;min-height:56px}
+  .bar b{font-size:16px} .bar .sp{flex:1}
+  .bar button{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:8px;padding:8px 12px;cursor:pointer;font:inherit;font-size:14px}
+  .demo{background:var(--warn-soft);color:var(--warn);text-align:center;font-size:13.5px;padding:6px}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .stat b{font-size:24px;display:block} .stat span{font-size:13px;color:var(--muted)}
+  .tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:12px}
+  .tabs button{background:none;border:0;padding:10px 14px;font:inherit;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+  .tabs button.on{color:var(--brand);border-bottom-color:var(--brand)}
+  .tabs .n{font-size:12px;background:var(--brand-soft);color:var(--brand-dark);border-radius:10px;padding:1px 7px;margin-left:4px}
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .filters .field{flex:1 1 160px;padding:9px 10px;font-size:14px}
+  .bulk{display:none;background:var(--brand);color:var(--brand-ink,#fff);border-radius:10px;padding:10px 14px;margin-bottom:10px;align-items:center;gap:10px;flex-wrap:wrap}
+  .bulk.on{display:flex}
+  .bulk .btn{background:#fff;color:var(--brand)}
+  .list{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .li{display:grid;grid-template-columns:28px 1.4fr 1.3fr 1.4fr .8fr .9fr .7fr;gap:10px;align-items:center;padding:11px 14px;border-top:1px solid var(--line);cursor:pointer;font-size:14px}
+  .li:first-child{border-top:0}
+  .li:hover{background:#f7faf9}
+  .li.head{background:#f3f6f5;font-weight:700;font-size:12.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;cursor:default}
+  .li .nm b{display:block} .li small{color:var(--muted)}
+  .li .trunc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .li.apps{grid-template-columns:1.4fr 1.3fr 1.2fr .6fr 1.2fr .9fr}
+  .li.emps{grid-template-columns:1.4fr 1fr 1.6fr .8fr .9fr .7fr}
+  .li.msgs{grid-template-columns:.8fr 1fr .8fr 1fr 2.6fr .8fr;cursor:default}
+  @media(max-width:820px){
+    .li,.li.apps,.li.emps,.li.msgs{grid-template-columns:28px 1fr auto;row-gap:2px}
+    .li.apps,.li.emps,.li.msgs{grid-template-columns:1fr auto}
+    .li.head{display:none}
+    .li .hide-m{display:none}
+  }
+  .score{display:flex;align-items:center;gap:8px}
+  .score .bar2{flex:1;height:8px;border-radius:4px;background:#e6ecea;overflow:hidden;min-width:50px}
+  .score .bar2 i{display:block;height:100%;background:var(--brand)}
+  .empty{padding:30px;text-align:center;color:var(--muted)}
+  /* drawer */
+  .shade{position:fixed;inset:0;background:rgba(10,25,20,.45);z-index:30;display:none}
+  .shade.on{display:block}
+  .drawer{position:fixed;top:0;right:0;bottom:0;width:min(760px,100%);background:#fff;z-index:31;transform:translateX(100%);transition:transform .2s;display:flex;flex-direction:column}
+  .drawer.on{transform:none}
+  .dh{display:flex;align-items:flex-start;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line)}
+  .dh h2{margin:0;font-size:20px} .dh .sp{flex:1}
+  .dh .x{background:none;border:0;font-size:28px;cursor:pointer;color:var(--muted);line-height:1}
+  .db{overflow:auto;padding:16px 18px 40px;flex:1}
+  .sec{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+  .sec h3{margin:0 0 8px;font-size:15px}
+  .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px 18px;font-size:14px}
+  .kv div span{display:block;font-size:12px;color:var(--muted)}
+  .help{background:var(--warn-soft);border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+  .itabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+  .itabs button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:6px 14px;cursor:pointer;font:inherit;font-size:14px}
+  .itabs button.on{background:var(--brand);color:var(--brand-ink,#fff);border-color:var(--brand)}
+  .hist{font-size:13px;border-top:1px solid var(--line);padding:8px 0}
+  .hist pre{white-space:pre-wrap;font-family:inherit;margin:4px 0 0;color:#333;background:#f6f8f7;padding:8px;border-radius:6px}
+  .qa{margin-bottom:12px} .qa b{display:block;font-size:14px} .qa div{white-space:pre-wrap;font-size:14px;color:#333}
+  table.req{width:100%;border-collapse:collapse;font-size:14px}
+  table.req td,table.req th{border-bottom:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}
+  /* modal */
+  .modal{position:fixed;inset:0;background:rgba(10,25,20,.5);z-index:40;display:none;align-items:center;justify-content:center;padding:14px}
+  .modal.on{display:flex}
+  .modal .card{width:min(620px,100%);max-height:92vh;overflow:auto}
+  .q-item{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:8px 0;font-size:14px}
+  .q-item .sp{flex:1}
+  .q-item.done{opacity:.5}
+  .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1d2a26;color:#fff;padding:10px 16px;border-radius:10px;z-index:60;font-size:14px;display:none}
+  @media print{ body *{visibility:hidden} #printArea, #printArea *{visibility:visible} #printArea{position:absolute;left:0;top:0;width:100%} }
+</style>
+<script src="assets/theme.js"></script>
+</head>
+<body>
+
+<!-- Login -->
+<div class="login" id="loginView">
+  <div class="card">
+    <div style="font-size:40px">🔐</div>
+    <h2 style="margin:6px 0 2px" id="loginCo">Recruiter dashboard</h2>
+    <p class="muted" style="margin:0 0 14px">Log in with your admin email and password</p>
+    <input class="field" id="email" type="email" autocomplete="username" placeholder="Email" style="margin-bottom:8px">
+    <input class="field" id="pin" type="password" autocomplete="current-password" placeholder="Password">
+    <button class="btn block" style="margin-top:12px" id="loginBtn">Log in</button>
+    <div class="msg" id="loginMsg"></div>
+    <p class="hint" id="demoHint" style="margin-top:14px"></p>
+  </div>
+</div>
+
+<!-- App -->
+<div id="appView" hidden>
+  <div class="bar"><div class="wrapx">
+    <b id="coName">Recruiter dashboard</b><span class="small muted" style="color:#cfe7de">Recruitment</span>
+    <span class="sp"></span>
+    <button onclick="load()">↻ Refresh</button>
+    <button onclick="logout()">Log out</button>
+  </div></div>
+  <div class="demo" id="demoBanner" hidden>Demo mode – sample data only. Add your Script URL in config.js to see real registrations.</div>
+
+  <div class="wrapx">
+    <div class="stats" id="stats"></div>
+    <div class="tabs" id="tabs"></div>
+    <div id="panel"></div>
+  </div>
+</div>
+
+<!-- Drawer -->
+<div class="shade" id="shade" onclick="closeDrawer()"></div>
+<aside class="drawer" id="drawer" aria-label="Details">
+  <div class="dh"><div><h2 id="dTitle"></h2><div class="muted" id="dSub" style="font-size:14px"></div></div><span class="sp"></span><button class="x" onclick="closeDrawer()" aria-label="Close">&times;</button></div>
+  <div class="db" id="dBody"></div>
+</aside>
+
+<!-- Job modal -->
+<div class="modal" id="jobModal"><div class="card" id="jobCard" style="width:min(720px,100%)"></div></div>
+<!-- Bulk modal -->
+<div class="modal" id="bulkModal"><div class="card" id="bulkCard"></div></div>
+<div class="toast" id="toast"></div>
+<div id="printArea" hidden></div>
+
+<script src="config.js"></script>
+<script src="assets/cv.js"></script>
+<script src="assets/work.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let TOKEN = "", D = null, TAB = "seekers", SEL = new Set();
+const ss = { get:k => { try{ return sessionStorage.getItem(k); }catch(e){ return null; } }, set:(k,v) => { try{ sessionStorage.setItem(k,v); }catch(e){} }, del:k => { try{ sessionStorage.removeItem(k); }catch(e){} } };
+const DEMO = !CONFIG.API_URL;
+
+function toast(t){ const x = $("toast"); x.textContent = t; x.style.display = "block"; clearTimeout(x._t); x._t = setTimeout(() => x.style.display = "none", 2600); }
+const digits = p => String(p||"").replace(/\D/g,"");
+const intl = p => { const d = digits(p).replace(/^233/,"0"); return d.length === 10 ? "233" + d.slice(1) : ""; };
+const pill = (t, map) => `<span class="pill ${map[t] || ""}">${esc(t || "—")}</span>`;
+const SPILL = {"New":"warn","Acknowledged":"","Invited to apply":"","Called":"","No answer":"grey","Shortlisted":"ok","Placed":"ok","Kept on file":"grey","Not suitable":"err","Sending workers":"","Filled":"ok","Cancelled":"grey"};
+const DPILL = {"Pending":"warn","Shortlist":"","Interview":"","Recruit":"ok","Hold":"grey","Reject":"err"};
+
+/* ================= API ================= */
+async function call(body){
+  if(DEMO) return demoCall(body);
+  const r = await fetch(CONFIG.API_URL, {method:"POST", headers:{"Content-Type":"text/plain"}, body: JSON.stringify(Object.assign({token: TOKEN}, body))});
+  const j = await r.json();
+  if(j.error === "SESSION"){ logout(); throw new Error("Session expired – please log in again."); }
+  return j;
+}
+
+/* ================= Login ================= */
+$("loginCo").textContent = CONFIG.COMPANY;
+if(DEMO) $("demoHint").textContent = "Demo mode: type anything to explore with sample data.";
+["email","pin"].forEach(i => $(i).addEventListener("keydown", e => { if(e.key === "Enter") login(); }));
+$("loginBtn").onclick = login;
+async function login(){
+  const b = $("loginBtn"); b.disabled = true; b.textContent = "Checking…";
+  try{
+    const r = DEMO ? {ok:true, token:"demo"} : await (await fetch(CONFIG.API_URL, {method:"POST", headers:{"Content-Type":"text/plain"},
+      body: JSON.stringify({action:"admin_login", email: $("email").value.trim(), password: $("pin").value})})).json();
+    if(!r.ok) throw new Error(r.error);
+    TOKEN = r.token; ss.set("jc_tok", TOKEN); $("pin").value = "";
+    if(r.mustChange){ TAB = "settings"; setTimeout(() => toast("Welcome! Please set your own password now (Settings → My password)."), 800); }
+    start();
+  }catch(e){ $("loginMsg").textContent = e.message || "Could not log in."; $("loginMsg").className = "msg err"; }
+  finally{ b.disabled = false; b.textContent = "Log in"; }
+}
+function logout(){ if(TOKEN && !DEMO) call({action:"admin_logout"}).catch(()=>{}); TOKEN = ""; ss.del("jc_tok"); $("appView").hidden = true; $("loginView").hidden = false; }
+async function start(){ $("loginView").hidden = true; $("appView").hidden = false; $("demoBanner").hidden = !DEMO; await load(); }
+async function load(){
+  $("panel").innerHTML = '<div class="empty">Loading…</div>';
+  try{ D = await call({action:"admin_data"}); if(!D.ok) throw new Error(D.error); }
+  catch(e){ $("panel").innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  $("coName").textContent = D.company;
+  D.tpl = {}; D.templates.forEach(t => D.tpl[t.Key] = t);
+  if(D.theme){ JC_THEME.apply(D.theme); try{ localStorage.setItem("jc_theme", JSON.stringify(D.theme)); }catch(e){} }
+  render();
+}
+
+/* ================= Helpers ================= */
+const jobById = id => D.jobs.find(j => String(j.id) === String(id));
+const jobFor = r => jobById(r["Job ID"]) || D.jobs.find(j => String(r["Job / Interest"]||r["Job Title"]||"").startsWith(j.title));
+const HIGH = ["Diploma / HND","Degree or higher"];
+const needsApp = (r, job) => (job && job.appForm) || HIGH.includes(r["Education"]);
+const base = () => (D.siteUrl && !D.siteUrl.includes("YOUR-ACCOUNT")) ? D.siteUrl : siteBase();
+const bul = s => lines(s).map(x => "• " + x).join("\n");
+
+function varsFor(kind, r, job){
+  let name, ref, appref = "", extra = {};
+  if(kind === "seekers"){ name = isVoiceName(r["Full Name"]) ? "" : r["Full Name"]; ref = r["Ref No"]; }
+  else if(kind === "applications"){ name = r["Full Name"]; ref = r["Seeker Ref"] || r["App Ref"]; appref = r["App Ref"]; }
+  else { name = [r["Contact Person"], r["Business / Employer"]].find(x => x && !isVoiceName(x) && !String(x).startsWith("(")) || ""; ref = r["Ref No"]; extra.workers = (r["No. of Workers"] || "") + " × " + (r["Workers Needed"] || "workers"); }
+  const applylink = base() + "/apply.html?" + (job ? "job=" + encodeURIComponent(job.id) + "&" : "") + "ref=" + encodeURIComponent(ref);
+  const v = {
+    name, first_name: String(name||"").trim().split(/\s+/)[0] || "there", company: D.company, contact: D.contact,
+    job: job ? job.title : "work opportunities", location: job ? job.location : "", at_location: job && job.location ? " in " + job.location : "", type: job ? job.type : "",
+    salary: job && job.salary ? job.salary : "To be discussed", closing: job && job.closing ? job.closing : "soon",
+    responsibilities: job ? bul(job.responsibilities) : "", requirements: job ? bul(job.requirements) : "",
+    joblink: job ? base() + "/job.html?id=" + encodeURIComponent(job.id) : base(),
+    interview_date: (kind === "applications" && r["Interview Date"]) || (job && job.interviewDate) || "(date to be confirmed)",
+    interview_venue: (job && job.interviewVenue) || "(venue to be confirmed)",
+    ref, appref: appref || ref, applylink, workers: "workers",
+    apply_sentence: (kind === "seekers" && needsApp(r, job)) ? "\n\n📝 Next step: please complete your application form (it also builds your CV): " + applylink : ""
+  };
+  return Object.assign(v, extra);
+}
+const fill = (t, v) => String(t||"").replace(/\{(\w+)\}/g, (m,k) => v[k] !== undefined ? v[k] : m);
+const STATUS_AFTER = {ACK_FULL:"Acknowledged", ACK_AUTO:"Acknowledged", APPLY_INVITE:"Invited to apply", KEEP_ON_FILE:"Kept on file", NEW_JOB_ALERT:"Called",
+  SHORTLIST:"Shortlist", NOT_SUCCESSFUL:"Reject", OFFER:"Recruit", EMPLOYER_ACK:"Acknowledged", APP_RECEIVED:""};
+const FOR = {seekers:"Seeker", applications:"Applicant", employers:"Employer"};
+
+/* ================= Render ================= */
+function render(){
+  const newS = D.seekers.filter(r => r["Follow-up Status"] === "New").length;
+  const pend = D.applications.filter(r => !r["Decision"] || r["Decision"] === "Pending").length;
+  const newE = D.employers.filter(r => r["Follow-up Status"] === "New").length;
+  const today = new Date().toDateString();
+  const msgT = D.messages.filter(m => new Date(m._ts || m.Date).toDateString() === today).length;
+  $("stats").innerHTML = [
+    [newS, "seekers waiting for a reply"], [pend, "applications to review"], [newE, "new employer requests"],
+    [D.jobs.filter(j => String(j.status).toLowerCase() === "open").length, "open jobs"], [msgT, "messages sent today"]
+  ].map(s => `<div class="stat"><b>${s[0]}</b><span>${s[1]}</span></div>`).join("") +
+  (D.smsEnabled ? "" : `<div class="stat" style="background:var(--warn-soft)"><b style="font-size:15px">SMS is off</b><span>Replies go by WhatsApp. Add an Arkesel key to turn on automatic SMS.</span></div>`);
+
+  const T = [["seekers","Job seekers",D.seekers.length],["applications","Applications",D.applications.length],["employers","Employers",D.employers.length],["jobs","Jobs",D.jobs.length],["messages","Messages",D.messages.length],["settings","⚙️ Settings",""]];
+  $("tabs").innerHTML = T.map(t => `<button class="${TAB===t[0]?"on":""}" onclick="TAB='${t[0]}';SEL.clear();render()">${t[1]}${t[2] !== "" ? `<span class="n">${t[2]}</span>` : ""}</button>`).join("");
+  ({seekers: renderSeekers, applications: renderApps, employers: renderEmps, jobs: renderJobs, messages: renderMsgs, settings: renderSettings})[TAB]();
+}
+
+const F = {};
+function filterBar(id, items){
+  return `<div class="filters">` + items.map(([k, label, opts]) => opts
+    ? `<select class="field" data-f="${k}" onchange="F['${id}_${k}']=this.value;render()"><option value="">${label}</option>${opts.map(o => `<option ${F[id+"_"+k]===o?"selected":""}>${esc(o)}</option>`).join("")}</select>`
+    : `<input class="field" placeholder="${label}" value="${esc(F[id+"_"+k]||"")}" oninput="F['${id}_${k}']=this.value;clearTimeout(window._ft);window._ft=setTimeout(render,250)">`).join("") + `</div>`;
+}
+function keepFocus(){ const a = document.activeElement; return a && a.placeholder; }
+
+function seekerList(){
+  const q = (F.s_q||"").toLowerCase();
+  return D.seekers.filter(r =>
+    (!F.s_job || r["Job / Interest"].startsWith(F.s_job)) && (!F.s_status || r["Follow-up Status"] === F.s_status) &&
+    (!F.s_skill || String(r["Skills"]).includes(F.s_skill)) && (!F.s_voice || !!r["Voice Note"]) &&
+    (!q || [r["Full Name"], r["Town"], r["Phone"], r["Ref No"], r["Other Skills"], r["Helper Name"]].join(" ").toLowerCase().includes(q))
+  ).slice().reverse();
+}
+function renderSeekers(){
+  const ph = keepFocus();
+  const list = seekerList();
+  const jobs = [...new Set(D.seekers.map(r => String(r["Job / Interest"]).split(" – ")[0]))];
+  $("panel").innerHTML = filterBar("s", [["q","Search name, town, phone, ref…"],["job","All interests",jobs],["status","All statuses",D.options.followUp],["skill","All skills",SKILLS],["voice","All entries",["🎤 Voice notes only"]]]) +
+    `<div class="bulk ${SEL.size?"on":""}" id="bulk"><b>${SEL.size} selected</b><button class="btn sm" onclick="openBulk('seekers')">✉️ Message selected</button><button class="btn sm" onclick="SEL.clear();render()">Clear</button></div>` +
+    `<div class="list"><div class="li head"><span><input type="checkbox" onclick="selAll(this.checked)" ${list.length && list.every(r => SEL.has(r["Ref No"]))?"checked":""}></span><span>Name</span><span class="hide-m">Interest</span><span class="hide-m">Skills</span><span class="hide-m">Town</span><span>Status</span><span class="hide-m">Date</span></div>` +
+    (list.length ? list.map(r => `<div class="li" onclick="openSeeker('${esc(r["Ref No"])}')">
+      <span onclick="event.stopPropagation()"><input type="checkbox" ${SEL.has(r["Ref No"])?"checked":""} onchange="tog('${esc(r["Ref No"])}',this.checked)"></span>
+      <span class="nm"><b>${esc(r["Full Name"])}</b><small>${esc(r["Ref No"])}${r["Voice Note"] ? ' · <b style="color:#d93025">🎤 voice</b>' : ""}${r["Filled By"]==="Helper" ? " · 🤝 via " + esc(r["Helper Name"]) : ""}${r["Can Read/Write"]==="No" ? " · cannot read" : ""}</small></span>
+      <span class="trunc hide-m">${esc(r["Job / Interest"])}</span>
+      <span class="trunc hide-m"><small>${esc(r["Skills"])}</small></span>
+      <span class="hide-m">${esc(r["Town"])}</span>
+      <span>${pill(r["Follow-up Status"], SPILL)}${r["Application Ref"] ? ' <span class="pill ok">applied</span>' : ""}</span>
+      <span class="hide-m"><small>${esc(r["Date"])}</small></span></div>`).join("") : `<div class="empty">No job seekers match.</div>`) + `</div>`;
+  if(ph){ const el = [...document.querySelectorAll(".filters input")].find(i => i.placeholder === ph); if(el){ el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }
+}
+function tog(ref, on){ on ? SEL.add(ref) : SEL.delete(ref); const b = $("bulk"); b.classList.toggle("on", SEL.size > 0); b.querySelector("b").textContent = SEL.size + " selected"; }
+function selAll(on){ seekerList().forEach(r => on ? SEL.add(r["Ref No"]) : SEL.delete(r["Ref No"])); render(); }
+
+function renderApps(){
+  const ph = keepFocus();
+  const q = (F.a_q||"").toLowerCase();
+  const list = D.applications.filter(r => (!F.a_job || r["Job Title"] === F.a_job) && (!F.a_dec || (r["Decision"]||"Pending") === F.a_dec) &&
+    (!q || [r["Full Name"], r["App Ref"], r["Town"], r["Field of Study"]].join(" ").toLowerCase().includes(q)))
+    .slice().sort((a,b) => (Number(b["Auto Score"])||0) - (Number(a["Auto Score"])||0));
+  $("panel").innerHTML = filterBar("a", [["q","Search name, ref, course…"],["job","All jobs",[...new Set(D.applications.map(r => r["Job Title"]))]],["dec","All decisions",D.options.decisions]]) +
+    `<p class="hint" style="margin:-4px 0 10px">Sorted by automatic score (highest first). The score is a guide only – read each application before deciding.</p>` +
+    `<div class="list"><div class="li apps head"><span>Applicant</span><span class="hide-m">Job</span><span class="hide-m">Qualification</span><span class="hide-m">Yrs</span><span>Score</span><span>Decision</span></div>` +
+    (list.length ? list.map(r => `<div class="li apps" onclick="openApp('${esc(r["App Ref"])}')">
+      <span class="nm"><b>${esc(r["Full Name"])}</b><small>${esc(r["App Ref"])} · ${esc(r["Town"])}</small></span>
+      <span class="trunc hide-m">${esc(r["Job Title"])}</span>
+      <span class="trunc hide-m"><small>${esc(r["Highest Qualification"])}${r["Field of Study"] ? " – " + esc(r["Field of Study"]) : ""}</small></span>
+      <span class="hide-m">${esc(r["Years Experience"])}</span>
+      <span class="score"><b>${esc(r["Auto Score"])}</b><span class="bar2"><i style="width:${Math.min(100, Number(r["Auto Score"])||0)}%"></i></span></span>
+      <span>${pill(r["Decision"] || "Pending", DPILL)}</span></div>`).join("") : `<div class="empty">No applications yet.</div>`) + `</div>`;
+  if(ph){ const el = [...document.querySelectorAll(".filters input")].find(i => i.placeholder === ph); if(el){ el.focus(); } }
+}
+function renderEmps(){
+  const list = D.employers.slice().reverse();
+  $("panel").innerHTML = `<div class="list"><div class="li emps head"><span>Employer</span><span class="hide-m">Location</span><span class="hide-m">Needs</span><span class="hide-m">When</span><span>Status</span><span class="hide-m">Date</span></div>` +
+    (list.length ? list.map(r => `<div class="li emps" onclick="openEmp('${esc(r["Ref No"])}')">
+      <span class="nm"><b>${esc(r["Business / Employer"])}</b><small>${esc(r["Ref No"])}${r["Voice Note"] ? ' · <b style="color:#d93025">🎤 voice</b>' : ""} · ${esc(r["Contact Person"])}</small></span>
+      <span class="hide-m">${esc(r["Location"])}</span>
+      <span class="trunc hide-m">${esc(r["No. of Workers"])} × ${esc(r["Workers Needed"])}</span>
+      <span class="hide-m"><small>${esc(r["When Needed"])}</small></span>
+      <span>${pill(r["Follow-up Status"], SPILL)}</span>
+      <span class="hide-m"><small>${esc(r["Date"])}</small></span></div>`).join("") : `<div class="empty">No employer requests yet.</div>`) + `</div>`;
+}
+function renderMsgs(){
+  const list = D.messages.slice().reverse();
+  $("panel").innerHTML = `<div class="list"><div class="li msgs head"><span>Date</span><span>Name</span><span class="hide-m">Channel</span><span class="hide-m">Template</span><span class="hide-m">Message</span><span>Status</span></div>` +
+    (list.length ? list.map(m => `<div class="li msgs"><span><small>${esc(m.Date)}</small></span><span class="nm"><b>${esc(m.Name)}</b><small>${esc(m.Ref)}</small></span>
+      <span class="hide-m">${esc(m.Channel)}</span><span class="hide-m"><small>${esc(m.Template)}</small></span><span class="trunc hide-m"><small>${esc(m.Message)}</small></span><span><small>${esc(m.Status)}</small></span></div>`).join("") : `<div class="empty">No messages yet.</div>`) + `</div>`;
+}
+function renderJobs(){
+  $("panel").innerHTML = `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><button class="btn accent" onclick="openJobModal()">＋ Post a new job</button><span class="hint" style="margin:0">Choose the work from the list. Jobs appear on the website immediately.</span></div>` +
+    `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px">` + D.jobs.map(j => {
+      const interested = D.seekers.filter(r => String(r["Job ID"]) === String(j.id));
+      const notApplied = interested.filter(r => !r["Application Ref"]);
+      const apps = D.applications.filter(r => String(r["Job ID"]) === String(j.id)).length;
+      const matches = matchSeekers(j).length;
+      const share = "https://wa.me/?text=" + encodeURIComponent(`📢 Job opening: ${j.title} at ${j.company}, ${j.location}. ${j.salary ? "Pay: " + j.salary + ". " : ""}Details & apply 👉 ${base()}/job.html?id=${j.id}`);
+      return `<div class="card" style="padding:16px">
+        <div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:16px">${esc(j.title)}</b>${pill(j.status, {Open:"ok", Closed:"grey"})}</div>
+        <div class="muted" style="font-size:14px">${esc(j.id)} · 📍 ${esc(j.location)} · ${esc(j.type)}${j.positions ? " · " + esc(j.positions) + " needed" : ""}</div>
+        ${j.workType ? `<div style="font-size:14px;margin-top:4px">${SKILL_ICONS[j.workType] || "🛠️"} ${esc(j.workType)}</div>` : ""}
+        <div style="font-size:14px;margin:6px 0">${esc(j.salary)}${j.closing ? " · closes " + esc(j.closing) : ""}${j.appForm ? ' · <span class="pill">application form</span>' : ""}</div>
+        <div style="font-size:14px;margin-bottom:10px"><b>${interested.length}</b> interested · <b>${apps}</b> full applications</div>
+        <div class="btns">
+          <a class="btn ghost sm" href="job.html?id=${encodeURIComponent(j.id)}" target="_blank">View page</a>
+          <a class="btn wa sm" href="${share}" target="_blank" rel="noopener">Share</a>
+          ${j.appForm ? `<a class="btn ghost sm" href="apply.html?blank=1&job=${encodeURIComponent(j.id)}" target="_blank">Paper form</a>` : ""}
+          ${notApplied.length ? `<button class="btn sm" onclick="inviteJob('${esc(j.id)}')">Invite ${notApplied.length} to apply</button>` : ""}
+          ${matches && String(j.status).toLowerCase() === "open" ? `<button class="btn sm" style="background:#d97706" onclick="alertJob('${esc(j.id)}')">📢 Alert ${matches} matching</button>` : ""}
+          <button class="btn ghost sm" onclick="openJobModal('${esc(j.id)}')">✏️ Edit</button>
+          <button class="btn ghost sm" onclick="toggleJob('${esc(j.id)}')">${String(j.status).toLowerCase() === "open" ? "Close" : "Reopen"}</button>
+        </div></div>`;
+    }).join("") + `</div>`;
+}
+function inviteJob(id){
+  SEL = new Set(D.seekers.filter(r => String(r["Job ID"]) === String(id) && !r["Application Ref"]).map(r => r["Ref No"]));
+  openBulk("seekers", "APPLY_INVITE");
+}
+
+/* ================= Settings: colours, team, password ================= */
+const PRESETS = [
+  ["Forest green", "#0f5c4a", "#f2a516"], ["Royal blue", "#1d4ed8", "#f59e0b"], ["Deep purple", "#6d28d9", "#fbbf24"],
+  ["Maroon", "#9f1239", "#facc15"], ["Teal", "#0f766e", "#fb923c"], ["Ghana", "#006b3f", "#fcd116"],
+  ["Charcoal", "#1f2937", "#22c55e"], ["Ocean", "#0369a1", "#f97316"], ["Chocolate", "#7c2d12", "#fbbf24"]
+];
+function renderSettings(){
+  const t = D.theme || {brand:"#0f5c4a", accent:"#f2a516"};
+  $("panel").innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start">
+    <div class="card">
+      <h2 style="margin:0 0 4px;font-size:19px">🎨 Site colours</h2>
+      <p class="hint" style="margin:0 0 12px">Changes the colours of the whole website and this dashboard. Visitors see the new colours on their next visit.</p>
+      <label>Quick choices</label>
+      <div style="display:flex;flex-wrap:wrap;gap:8px" id="presets">${PRESETS.map(p => `<button type="button" class="preset" data-b="${p[1]}" data-a="${p[2]}" title="${p[0]}"
+        style="border:2px solid var(--line);border-radius:12px;background:#fff;padding:6px 8px;cursor:pointer;display:flex;align-items:center;gap:6px;font:inherit;font-size:13px">
+        <span style="width:22px;height:22px;border-radius:50%;background:${p[1]};display:inline-block"></span><span style="width:14px;height:14px;border-radius:50%;background:${p[2]};display:inline-block;margin-left:-10px;border:2px solid #fff"></span>${p[0]}</button>`).join("")}</div>
+      <div class="row" style="margin-top:6px">
+        <div><label>Main colour <span class="opt">(header, buttons)</span></label>
+          <div style="display:flex;gap:8px"><input type="color" id="cBrand" value="${esc(t.brand)}" style="width:52px;height:44px;border:1px solid var(--line);border-radius:8px;padding:2px;background:#fff">
+          <input class="field" id="cBrandHex" value="${esc(t.brand)}" maxlength="7"></div></div>
+        <div><label>Highlight colour <span class="opt">(main buttons, badges)</span></label>
+          <div style="display:flex;gap:8px"><input type="color" id="cAccent" value="${esc(t.accent)}" style="width:52px;height:44px;border:1px solid var(--line);border-radius:8px;padding:2px;background:#fff">
+          <input class="field" id="cAccentHex" value="${esc(t.accent)}" maxlength="7"></div></div>
+      </div>
+      <label>Preview</label>
+      <div id="cPreview" style="border:1px solid var(--line);border-radius:12px;overflow:hidden">
+        <div class="pv-head" style="padding:16px 16px 18px"><div style="font-size:13px;opacity:.85;font-weight:700">${esc(D.company)}</div>
+          <div style="font-size:22px;font-weight:800;margin:4px 0 10px">Find work. <span class="pv-acc-text">Find workers.</span></div>
+          <span class="pv-acc" style="display:inline-block;border-radius:10px;padding:9px 14px;font-weight:700;font-size:14px">🙋 I'm looking for work</span></div>
+        <div style="padding:12px 16px;background:#fff;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <span class="pv-btn" style="border-radius:10px;padding:9px 14px;font-weight:700;font-size:14px">I'm interested</span>
+          <span class="pv-soft" style="border-radius:6px;padding:3px 9px;font-size:13px">📍 Agogo</span>
+          <span class="pv-chip" style="border-radius:20px;padding:6px 12px;font-size:13px">🌽 Kenkey packaging</span></div>
+      </div>
+      <div class="msg" id="cWarn"></div>
+      <div class="btns" style="margin-top:12px"><button class="btn accent" id="cSave">Save colours</button><button class="btn ghost" id="cReset">Back to default</button></div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <h2 style="margin:0 0 4px;font-size:19px">👥 Team (admins)</h2>
+        <p class="hint" style="margin:0 0 8px">People who can log in to this dashboard.</p>
+        ${(D.admins || []).map(a => `<div style="display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:8px 0;font-size:14px"><span style="flex:1"><b>${esc(a.email)}</b>${a.email === D.me ? ' <span class="pill">you</span>' : ""}<br><small class="muted">since ${esc(a.since)}</small></span>
+          ${a.email === D.me ? "" : `<button class="btn ghost sm" onclick="removeAdmin('${esc(a.email)}')">Remove</button>`}</div>`).join("")}
+        <div class="row" style="margin-top:6px"><div><label>New admin email</label><input class="field" id="tEmail" type="email"></div>
+          <div><label>Their password <span class="opt">(8+ characters)</span></label><input class="field" id="tPw" type="text" autocomplete="off"></div></div>
+        <button class="btn sm" style="margin-top:10px" onclick="addAdmin()">＋ Add admin</button>
+        <p class="hint">Tell them their password privately. They can change it after logging in.</p>
+      </div>
+      <div class="card">
+        <h2 style="margin:0 0 4px;font-size:19px">🔑 My password</h2>
+        <div class="row"><div><label>Current password</label><input class="field" id="pwCur" type="password" autocomplete="current-password"></div>
+          <div><label>New password <span class="opt">(8+ characters)</span></label><input class="field" id="pwNew" type="password" autocomplete="new-password"></div></div>
+        <button class="btn sm" style="margin-top:10px" onclick="changePw()">Change password</button>
+      </div>
+    </div></div>`;
+  const pick = (b, a) => { $("cBrand").value = $("cBrandHex").value = b; $("cAccent").value = $("cAccentHex").value = a; preview(); };
+  document.querySelectorAll(".preset").forEach(x => x.onclick = () => pick(x.dataset.b, x.dataset.a));
+  [["cBrand","cBrandHex"],["cAccent","cAccentHex"]].forEach(([c, h]) => {
+    $(c).oninput = () => { $(h).value = $(c).value; preview(); };
+    $(h).oninput = () => { if(/^#[0-9a-f]{6}$/i.test($(h).value)){ $(c).value = $(h).value.toLowerCase(); preview(); } };
+  });
+  $("cReset").onclick = () => pick("#0f5c4a", "#f2a516");
+  $("cSave").onclick = saveColours;
+  preview();
+}
+function preview(){
+  const b = $("cBrand").value, a = $("cAccent").value, T = window.JC_THEME;
+  const q = s => $("cPreview").querySelectorAll(s);
+  q(".pv-head").forEach(x => { x.style.background = b; x.style.color = T.ink(b); });
+  q(".pv-acc").forEach(x => { x.style.background = a; x.style.color = T.ink(a) === "#ffffff" ? "#fff" : T.mix(a, "#000000", .75); });
+  q(".pv-acc-text").forEach(x => x.style.color = T.contrast(a, b) >= 2 ? a : T.ink(b));
+  q(".pv-btn").forEach(x => { x.style.background = b; x.style.color = T.ink(b); });
+  q(".pv-soft").forEach(x => { x.style.background = T.mix(b, "#ffffff", .88); x.style.color = T.mix(b, "#000000", .22); });
+  q(".pv-chip").forEach(x => { x.style.background = b; x.style.color = T.ink(b); });
+  const c = T.contrast(b, "#ffffff"), w = $("cWarn");
+  if(c < 3){ w.className = "msg err"; w.textContent = "This main colour is very light – white writing on it is hard to read. The site will switch to dark writing, but a darker colour looks better."; }
+  else { w.className = "msg"; }
+}
+async function saveColours(){
+  const theme = {brand: $("cBrand").value.toLowerCase(), accent: $("cAccent").value.toLowerCase()};
+  const btn = $("cSave"); btn.disabled = true; btn.textContent = "Saving…";
+  try{
+    const r = await call({action:"admin_settings_save", theme});
+    if(!r.ok) throw new Error(r.error || "Not saved");
+    D.theme = r.theme;
+    try{ localStorage.setItem("jc_theme", JSON.stringify(r.theme)); if(DEMO) localStorage.setItem("jc_demo_theme", JSON.stringify(r.theme)); }catch(e){}
+    JC_THEME.apply(r.theme); toast("Colours saved ✓ – the website now uses them");
+  }catch(e){ toast(e.message); } finally{ btn.disabled = false; btn.textContent = "Save colours"; }
+}
+async function addAdmin(){
+  try{ const r = await call({action:"admin_team_add", email: $("tEmail").value, password: $("tPw").value}); if(!r.ok) throw new Error(r.error);
+    toast("Admin added ✓"); await load(); }catch(e){ toast(e.message); }
+}
+async function removeAdmin(email){
+  if(!confirm("Remove " + email + "? They will no longer be able to log in.")) return;
+  try{ const r = await call({action:"admin_team_remove", email}); if(!r.ok) throw new Error(r.error); toast("Removed"); await load(); }catch(e){ toast(e.message); }
+}
+async function changePw(){
+  try{ const r = await call({action:"admin_password", current: $("pwCur").value, password: $("pwNew").value}); if(!r.ok) throw new Error(r.error);
+    $("pwCur").value = $("pwNew").value = ""; toast("Password changed ✓"); }catch(e){ toast(e.message); }
+}
+
+/* ================= Post / edit jobs ================= */
+const EDU_MIN = ["None","JHS / BECE","SHS / WASSCE","Technical / Vocational","Diploma / HND","Bachelor's Degree","Master's Degree"];
+function matchSeekers(j){
+  const wt = String(j.workType || "").toLowerCase().trim();
+  if(!wt) return [];
+  return D.seekers.filter(r => !["Placed","Not suitable"].includes(r["Follow-up Status"]) &&
+    (String(r["Skills"]).toLowerCase().split(/,\s*/).includes(wt) || (!SKILLS.includes(j.workType) && String(r["Other Skills"] + " " + r["Note"]).toLowerCase().includes(wt))));
+}
+function alertJob(id){
+  const j = jobById(id);
+  SEL = new Set(matchSeekers(j).map(r => r["Ref No"]));
+  openBulk("seekers", "NEW_JOB_ALERT", id);
+}
+const isoDate = v => { if(!v) return ""; if(/^\d{4}-\d{2}-\d{2}$/.test(v)) return v; const d = new Date(v); return isNaN(d) ? "" : new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,10); };
+function openJobModal(id, empRef){
+  let j = id ? Object.assign({}, jobById(id)) : {status:"Open", company: D.company, contact: D.contact, positions: 1};
+  if(empRef){
+    const e = D.employers.find(x => x["Ref No"] === empRef);
+    const wt = String(e["Workers Needed"]).split(",")[0].trim();
+    j = Object.assign(j, {company: isVoiceName(e["Business / Employer"]) ? "" : e["Business / Employer"], location: e["Location"], workType: wt, title: wt,
+      positions: e["No. of Workers"] || 1, type: JOB_TYPES.includes(e["Job Type"]) ? e["Job Type"] : "", salary: e["Pay Offered"], description: e["Details"], contact: D.contact});
+  }
+  const inList = !j.workType || SKILLS.includes(j.workType);
+  const sel = (arr, v) => '<option value="">Select…</option>' + arr.map(o => `<option ${o===v?"selected":""}>${esc(o)}</option>`).join("");
+  $("jobCard").innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">${id ? "Edit job " + esc(id) : "Post a new job"}</h2>
+      <button style="background:none;border:0;font-size:28px;cursor:pointer;color:var(--muted)" onclick="$('jobModal').classList.remove('on')">&times;</button></div>
+    ${empRef ? `<div class="help" style="margin-top:10px">Filled in from employer request <b>${esc(empRef)}</b>. Check and complete the details.</div>` : ""}
+    <div class="row">
+      <div><label>Type of work</label><select class="field" id="jWork">${workOptions(inList ? j.workType : "__other")}</select></div>
+      <div id="jOtherBox" ${inList ? "hidden" : ""}><label>Work not in the list</label><input class="field" id="jOther" value="${inList ? "" : esc(j.workType)}" placeholder="e.g. Kente weaver"></div>
+    </div>
+    <div class="row">
+      <div><label>Job title (shown on the website)</label><input class="field" id="jTitle" value="${esc(j.title)}" placeholder="e.g. Kenkey packaging helpers"></div>
+      <div><label>Employer / company</label><input class="field" id="jCompany" value="${esc(j.company)}"></div>
+    </div>
+    <div class="row3">
+      <div><label>Location</label><input class="field" id="jLoc" value="${esc(j.location)}" placeholder="e.g. Agogo"></div>
+      <div><label>Permanent or casual?</label><select class="field" id="jType">${sel(JOB_TYPES, j.type)}</select></div>
+      <div><label>How many needed?</label><input class="field" id="jPos" type="number" min="1" value="${esc(j.positions)}"></div>
+    </div>
+    <div class="row3">
+      <div><label>Pay</label><input class="field" id="jPay" value="${esc(j.salary)}" placeholder="e.g. GH₵ 50 per day"></div>
+      <div><label>Closing date <span class="opt">(optional)</span></label><input class="field" id="jClose" type="date" value="${isoDate(j.closing)}"></div>
+      <div><label>Minimum education</label><select class="field" id="jEdu">${sel(EDU_MIN, j.minEducation)}</select></div>
+    </div>
+    <label>About the job</label><textarea class="field" id="jDesc" rows="2">${esc(j.description)}</textarea>
+    <div class="row">
+      <div><label>What they will do <span class="opt">(one per line)</span></label><textarea class="field" id="jResp" rows="4">${esc(j.responsibilities)}</textarea></div>
+      <div><label>Requirements <span class="opt">(one per line)</span></label><textarea class="field" id="jReq" rows="4">${esc(j.requirements)}</textarea></div>
+    </div>
+    <div class="row">
+      <div><label>Benefits <span class="opt">(one per line, optional)</span></label><textarea class="field" id="jBen" rows="3">${esc(j.benefits)}</textarea></div>
+      <div><label>Questions for applicants <span class="opt">(one per line, optional)</span></label><textarea class="field" id="jQ" rows="3">${esc(j.questions)}</textarea></div>
+    </div>
+    <div class="row">
+      <div><label>Interview date & time <span class="opt">(optional)</span></label><input class="field" id="jIDate" value="${esc(j.interviewDate)}" placeholder="e.g. Mon 12 Jan 2027, 10:00am"></div>
+      <div><label>Interview venue <span class="opt">(optional)</span></label><input class="field" id="jIVen" value="${esc(j.interviewVenue)}"></div>
+    </div>
+    <div class="row">
+      <div><label>Contact phone</label><input class="field" id="jContact" value="${esc(j.contact)}"></div>
+      <div><label>Status</label><select class="field" id="jStatus"><option ${j.status!=="Closed"?"selected":""}>Open</option><option ${j.status==="Closed"?"selected":""}>Closed</option></select></div>
+    </div>
+    <label class="check"><input type="checkbox" id="jApp" ${j.appForm ? "checked" : ""}> Ask applicants to fill the full application form (CV builder) – best for qualified roles</label>
+    <div class="msg" id="jMsg"></div>
+    <div class="btns" style="margin-top:14px"><button class="btn accent" id="jSave">${id ? "Save changes" : "📢 Post job"}</button><button class="btn ghost" onclick="$('jobModal').classList.remove('on')">Cancel</button></div>`;
+  $("jWork").onchange = () => {
+    const v = $("jWork").value; $("jOtherBox").hidden = v !== "__other";
+    if(v && v !== "__other" && !$("jTitle").value.trim()) $("jTitle").value = v;
+  };
+  $("jSave").onclick = () => saveJob(id);
+  $("jobModal").classList.add("on");
+}
+async function saveJob(id){
+  const v = x => $(x).value.trim();
+  const workType = v("jWork") === "__other" ? v("jOther") : v("jWork");
+  const err = t => { $("jMsg").textContent = t; $("jMsg").className = "msg err"; };
+  if(!workType) return err("Choose the type of work, or type it if it is not in the list.");
+  if(!v("jTitle")) return err("Please give the job a title.");
+  if(!v("jLoc")) return err("Please enter the location.");
+  if(!v("jType")) return err("Please choose permanent, casual or another type.");
+  const job = {id: id || "", workType, title: v("jTitle"), company: v("jCompany"), location: v("jLoc"), type: v("jType"), positions: v("jPos"),
+    salary: v("jPay"), closing: v("jClose"), minEducation: v("jEdu"), description: v("jDesc"), responsibilities: v("jResp"), requirements: v("jReq"),
+    benefits: v("jBen"), questions: v("jQ"), interviewDate: v("jIDate"), interviewVenue: v("jIVen"), contact: v("jContact"), status: v("jStatus"), appForm: $("jApp").checked};
+  const b = $("jSave"); b.disabled = true; b.textContent = "Saving…";
+  try{
+    const r = await call({action:"admin_job_save", job});
+    if(!r.ok) throw new Error(r.error || "Not saved");
+    const i = D.jobs.findIndex(x => x.id === r.job.id);
+    i >= 0 ? D.jobs[i] = r.job : D.jobs.push(r.job);
+    $("jobModal").classList.remove("on"); TAB = "jobs"; render();
+    const n = matchSeekers(r.job).length;
+    toast((id ? "Saved ✓ " : "Job posted ✓ ") + r.job.id);
+    if(!id && n && r.job.status === "Open" && confirm(`${n} job seeker(s) have "${r.job.workType}" as their work. Send them a job alert now?`)) alertJob(r.job.id);
+  }catch(e){ err(e.message); } finally{ b.disabled = false; b.textContent = id ? "Save changes" : "📢 Post job"; }
+}
+async function toggleJob(id){
+  const j = Object.assign({}, jobById(id));
+  j.status = String(j.status).toLowerCase() === "open" ? "Closed" : "Open";
+  j.closing = isoDate(j.closing);
+  try{ const r = await call({action:"admin_job_save", job: j}); if(!r.ok) throw new Error(r.error); const i = D.jobs.findIndex(x => x.id === id); D.jobs[i] = r.job; render(); toast(j.status === "Open" ? "Job reopened" : "Job closed – hidden from the website"); }
+  catch(e){ toast(e.message); }
+}
+
+/* ================= Drawer ================= */
+function openDrawer(title, sub, html){ $("dTitle").textContent = title; $("dSub").innerHTML = sub; $("dBody").innerHTML = html; $("drawer").classList.add("on"); $("shade").classList.add("on"); $("dBody").scrollTop = 0; fillCmp(); }
+function closeDrawer(){ $("drawer").classList.remove("on"); $("shade").classList.remove("on"); }
+document.addEventListener("keydown", e => { if(e.key === "Escape"){ closeDrawer(); $("bulkModal").classList.remove("on"); $("jobModal").classList.remove("on"); } });
+const kv = pairs => `<div class="kv">${pairs.filter(p => p[1] !== "" && p[1] != null).map(p => `<div><span>${esc(p[0])}</span>${esc(p[1])}</div>`).join("")}</div>`;
+function history(ref){
+  const h = D.messages.filter(m => m.Ref === ref || m.Ref === ref).slice().reverse();
+  return `<div class="sec"><h3>Message history</h3>${h.length ? h.map(m => `<div class="hist"><b>${esc(m.Channel)}</b> · ${esc(m.Template)} · <span class="muted">${esc(m.Date)} · ${esc(m.Status)}</span><pre>${esc(m.Message)}</pre></div>`).join("") : '<div class="muted" style="font-size:14px">No messages yet.</div>'}</div>`;
+}
+
+function voiceBlock(r, label){
+  if(!r["Voice Note"]) return "";
+  const id = "vb" + Math.random().toString(36).slice(2,7);
+  return `<div class="sec" style="border-color:#f5b5ae;background:#fff7f6"><h3>🎤 ${label}</h3>
+    <div id="${id}"><button class="btn sm" style="background:#d93025" onclick="playVoice('${esc(r["Voice Note"])}','${id}')">▶ Play voice note</button></div>
+    <p class="hint">Stored privately in your Cloudflare R2 bucket – only admins can listen.</p></div>`;
+}
+async function playVoice(url, id){
+  const box = $(id); box.innerHTML = '<span class="muted">Loading voice note…</span>';
+  try{
+    const r = await call({action:"admin_audio", url});
+    if(!r.ok) throw new Error(r.error || "Could not load");
+    const bytes = Uint8Array.from(atob(r.b64), c => c.charCodeAt(0));
+    const src = URL.createObjectURL(new Blob([bytes], {type: r.mime}));
+    box.innerHTML = `<audio controls autoplay src="${src}" style="width:100%"></audio><p class="hint">After listening, type their name and town in the Update box below.</p>`;
+  }catch(e){ box.innerHTML = `<span class="msg err" style="display:block">${esc(e.message)}</span>`; }
+}
+const isVoiceName = n => String(n||"").startsWith("🎤");
+
+function openSeeker(ref){
+  const r = D.seekers.find(x => x["Ref No"] === ref); if(!r) return;
+  const job = jobFor(r);
+  const helper = r["Filled By"] === "Helper";
+  openDrawer(r["Full Name"], `${esc(r["Ref No"])} · registered ${esc(r["Date"])} · ${pill(r["Follow-up Status"], SPILL)}`, `
+    ${helper ? `<div class="help">🤝 Filled by <b>${esc(r["Helper Name"])}</b> (${esc(r["Relationship"])}), ${esc(r["Helper Phone"])}. ${r["Phone"] ? "" : "The job seeker has no phone – contact the helper."} ${r["Can Read/Write"] === "No" ? "<br>The job seeker <b>cannot read or write</b> – call or send a WhatsApp voice note rather than a long text." : ""}</div>` : ""}
+    ${!helper && r["Can Read/Write"] === "No" ? `<div class="help">This person <b>cannot read or write</b>. Call them or send a WhatsApp voice note.</div>` : ""}
+    ${voiceBlock(r, r["Filled By"] === "Voice" || isVoiceName(r["Full Name"]) ? "Registered by voice note – listen first" : "Voice note")}
+    <div class="sec"><h3>Details</h3>${kv([["Interest", r["Job / Interest"]],["Phone", r["Phone"]],["WhatsApp", r["WhatsApp"]],["Gender", r["Gender"]],["Town", r["Town"]],["Skills", r["Skills"]],["Other skills", r["Other Skills"]],["Can read/write", r["Can Read/Write"]],["Education", r["Education"]],["Experience", r["Experience"]],["Can start", r["Can Start"]],["Wants", r["Work Arrangement"]],["Note", r["Note"]],["Application", r["Application Ref"]]])}
+    ${job ? `<p style="margin:10px 0 0;font-size:14px">Job: <a href="job.html?id=${encodeURIComponent(job.id)}" target="_blank">${esc(job.title)} – ${esc(job.location)}</a>${needsApp(r, job) ? ' · <span class="pill">needs application form</span>' : ""}</p>` : ""}
+    ${r["Application Ref"] ? `<p style="margin:8px 0 0"><button class="btn ghost sm" onclick="openApp('${esc(r["Application Ref"])}')">Open full application →</button></p>` : ""}</div>
+    ${statusBox("seekers", r["Ref No"], [["Follow-up Status", D.options.followUp, r["Follow-up Status"]]], (r["Voice Note"] ? [["Full Name", isVoiceName(r["Full Name"]) ? "" : r["Full Name"], "Type the name you heard"],["Town", String(r["Town"]).startsWith("(") ? "" : r["Town"], "Town you heard"]] : []).concat([["Your Remarks", r["Your Remarks"]]]))}
+    ${composer("seekers", r, job)}
+    ${history(r["Ref No"])}`);
+}
+
+function openEmp(ref){
+  const r = D.employers.find(x => x["Ref No"] === ref); if(!r) return;
+  openDrawer(r["Business / Employer"], `${esc(r["Ref No"])} · ${esc(r["Date"])} · ${pill(r["Follow-up Status"], SPILL)}`, `
+    ${voiceBlock(r, isVoiceName(r["Business / Employer"]) ? "Request sent by voice note – listen first" : "Voice note")}
+    <div class="sec"><h3>Request</h3>${kv([["Contact person", r["Contact Person"]],["Phone", r["Phone"]],["WhatsApp", r["WhatsApp"]],["Business type", r["Business Type"]],["Location", r["Location"]],["Workers needed", r["Workers Needed"]],["How many", r["No. of Workers"]],["Job type", r["Job Type"]],["When", r["When Needed"]],["Pay offered", r["Pay Offered"]],["Details", r["Details"]]])}
+    <p style="margin:10px 0 0" class="btns"><button class="btn sm accent" onclick="openJobModal(null,'${esc(ref)}')">📢 Post as a job</button><button class="btn ghost sm" onclick="matchEmp('${esc(ref)}')">Find matching job seekers →</button></p></div>
+    ${statusBox("employers", r["Ref No"], [["Follow-up Status", D.options.empFollowUp, r["Follow-up Status"]]], (r["Voice Note"] ? [["Business / Employer", isVoiceName(r["Business / Employer"]) ? "" : r["Business / Employer"], "Name you heard"],["Contact Person", String(r["Contact Person"]).startsWith("(") ? "" : r["Contact Person"]],["Location", r["Location"]]] : []).concat([["Your Remarks", r["Your Remarks"]]]))}
+    ${composer("employers", r, null)}
+    ${history(r["Ref No"])}`);
+}
+function matchEmp(ref){
+  const r = D.employers.find(x => x["Ref No"] === ref);
+  const skill = String(r["Workers Needed"]).split(",")[0].trim();
+  TAB = "seekers"; F.s_skill = SKILLS.includes(skill) ? skill : ""; F.s_q = ""; closeDrawer(); render();
+  toast(F.s_skill ? "Showing seekers with skill: " + skill : "Pick a skill to filter");
+}
+
+function openApp(ref){
+  const r = D.applications.find(x => x["App Ref"] === ref); if(!r) return;
+  let a = {}; try{ a = JSON.parse(r["Data"] || "{}"); }catch(e){}
+  const job = jobFor(r);
+  const reqs = (a.requirements||[]);
+  window._cv = renderCV(a);
+  openDrawer(r["Full Name"], `${esc(r["App Ref"])} · ${esc(r["Job Title"])} · ${esc(r["Date"])} · ${pill(r["Decision"]||"Pending", DPILL)}`, `
+    <div class="itabs" id="itabs">
+      <button class="on" onclick="itab(this,'iCv')">CV</button><button onclick="itab(this,'iAns')">Answers</button><button onclick="itab(this,'iScore')">Score & decision</button><button onclick="itab(this,'iMsg')">Reply</button>
+    </div>
+    <div id="iCv"><div class="btns" style="margin-bottom:10px"><button class="btn ghost sm" onclick="printCV()">🖨️ Print / save CV as PDF</button></div><div style="zoom:.92">${window._cv}</div></div>
+    <div id="iAns" hidden>
+      ${reqs.length ? `<div class="sec"><h3>Requirements (self-assessed)</h3><table class="req"><tr><th>Requirement</th><th>Answer</th><th>Evidence</th></tr>${reqs.map(q => `<tr><td>${esc(q.req)}</td><td>${pill(q.answer, {Yes:"ok", Partly:"warn", No:"err"})}</td><td>${esc(q.evidence)}</td></tr>`).join("")}</table></div>` : ""}
+      <div class="sec"><h3>Written answers</h3>
+        ${[["Achievement", a.achievement],["Problem solved", a.problem],["Why this job", a.motivation]].concat((a.questions||[]).map(q => [q.q, q.answer])).map(x => `<div class="qa"><b>${esc(x[0])}</b><div>${esc(x[1] || "—")}</div></div>`).join("")}</div>
+      <div class="sec"><h3>Terms</h3>${kv([["Expected salary (GH₵)", a.salary],["Can start", a.availability],["Relocate", a.relocate],["National Service", a.nationalService],["Total experience", (a.totalYears||0) + " years"],["Phone", r["Phone"]],["Email", r["Email"]],["Seeker ref", r["Seeker Ref"]]])}</div>
+    </div>
+    <div id="iScore" hidden>
+      <div class="sec"><h3>Automatic score: ${esc(r["Auto Score"])} / 100</h3><div class="muted" style="font-size:14px">${esc(r["Score Breakdown"]).split(" · ").join("<br>")}</div>
+        <p class="hint">Education vs. the job's minimum, years of experience, requirements met, completeness of written answers, availability and referees. Use it to sort – then judge for yourself.</p></div>
+      ${statusBox("applications", r["App Ref"], [["Decision", D.options.decisions, r["Decision"] || "Pending"]], [["Interview Score", r["Interview Score"], "0 – 100"],["Interview Date", r["Interview Date"], "e.g. Mon 12 Jan 2027, 10:00am"],["Recruiter Notes", r["Recruiter Notes"]]])}
+    </div>
+    <div id="iMsg" hidden>${composer("applications", r, job)}${history(r["App Ref"])}</div>`);
+}
+function itab(b, id){ [...$("itabs").children].forEach(x => x.classList.remove("on")); b.classList.add("on"); ["iCv","iAns","iScore","iMsg"].forEach(x => $(x).hidden = x !== id); }
+function printCV(){ const p = $("printArea"); p.innerHTML = window._cv; p.hidden = false; window.print(); setTimeout(() => p.hidden = true, 500); }
+
+function statusBox(sheet, ref, selects, inputs){
+  const id = "sb" + Math.random().toString(36).slice(2,7);
+  return `<div class="sec" id="${id}"><h3>Update</h3><div class="row">
+    ${selects.map(([k, opts, v]) => `<div><label>${esc(k)}</label><select class="field" data-k="${esc(k)}">${opts.map(o => `<option ${o===v?"selected":""}>${esc(o)}</option>`).join("")}</select></div>`).join("")}
+    ${inputs.filter(i => i[0] !== "Your Remarks" && i[0] !== "Recruiter Notes").map(([k, v, ph]) => `<div><label>${esc(k)}</label><input class="field" data-k="${esc(k)}" value="${esc(v)}" placeholder="${esc(ph||"")}"></div>`).join("")}
+    </div>
+    ${inputs.filter(i => i[0] === "Your Remarks" || i[0] === "Recruiter Notes").map(([k, v]) => `<label>${esc(k)}</label><textarea class="field" rows="3" data-k="${esc(k)}">${esc(v)}</textarea>`).join("")}
+    <button class="btn sm" style="margin-top:10px" onclick="saveStatus('${sheet}','${esc(ref)}','${id}', this)">Save</button></div>`;
+}
+async function saveStatus(sheet, ref, id, btn){
+  const fields = {}; $(id).querySelectorAll("[data-k]").forEach(i => fields[i.dataset.k] = i.value);
+  btn.disabled = true; btn.textContent = "Saving…";
+  try{
+    const r = await call({action:"admin_update", sheet, ref, fields}); if(!r.ok) throw new Error(r.error || "Not saved");
+    const row = D[sheet].find(x => (x["Ref No"] || x["App Ref"]) === ref); Object.assign(row, fields);
+    toast("Saved ✓"); render();
+  }catch(e){ toast(e.message); } finally{ btn.disabled = false; btn.textContent = "Save"; }
+}
+
+/* ================= Reply composer ================= */
+function recipients(kind, r){
+  const o = [];
+  if(kind === "seekers"){
+    if(r["WhatsApp"]) o.push(["WhatsApp – " + r["WhatsApp"], r["WhatsApp"]]);
+    if(r["Phone"]) o.push(["Phone – " + r["Phone"], r["Phone"]]);
+    if(r["Helper Phone"]) o.push(["Helper (" + r["Helper Name"] + ") – " + r["Helper Phone"], r["Helper Phone"]]);
+  } else {
+    if(r["WhatsApp"]) o.push(["WhatsApp – " + r["WhatsApp"], r["WhatsApp"]]);
+    if(r["Phone"]) o.push(["Phone – " + r["Phone"], r["Phone"]]);
+  }
+  return o;
+}
+function composer(kind, r, job){
+  const tpls = D.templates.filter(t => t.For === FOR[kind] && t.Key !== "ACK_AUTO" && t.Key !== "APP_RECEIVED");
+  const def = kind === "seekers" ? (!job ? "KEEP_ON_FILE" : needsApp(r, job) && r["Follow-up Status"] !== "New" ? "APPLY_INVITE" : "ACK_FULL") : kind === "applications" ? "SHORTLIST" : "EMPLOYER_ACK";
+  const ref = r["Ref No"] || r["App Ref"];
+  window._cmp = {kind, ref};
+  const voiceFirst = r["Voice Note"] || r["Can Read/Write"] === "No" || r["Can Read/Write"] === "A little";
+  return `<div class="sec" id="cmp"><h3>Send a reply</h3>
+    <div style="background:${voiceFirst ? "#fff7f6" : "#f6f8f7"};border-radius:10px;padding:10px 12px;margin-bottom:6px">
+      <div style="font-size:14px;margin-bottom:8px">${voiceFirst ? "<b>This person may not read text.</b> Best: call them, or reply with your own voice note." : "Talk to them directly:"}</div>
+      <div class="btns"><button class="btn sm" onclick="quick('call')">📞 Call</button><button class="btn wa sm" onclick="quick('voice')">🎤 Reply by voice note (WhatsApp)</button></div>
+      <p class="hint">“Reply by voice note” opens their WhatsApp chat – hold the 🎤 button, talk, release to send.</p>
+    </div>
+    <div class="row">
+      <div><label>Message</label><select class="field" id="cTpl" onchange="fillCmp()">${tpls.map(t => `<option value="${esc(t.Key)}" ${t.Key===def?"selected":""}>${esc(t.Name)}</option>`).join("")}<option value="">Custom message</option></select></div>
+      <div><label>About job</label><select class="field" id="cJob" onchange="fillCmp()"><option value="">—</option>${D.jobs.map(j => `<option value="${esc(j.id)}" ${job && j.id===job.id?"selected":""}>${esc(j.title)} – ${esc(j.location)}</option>`).join("")}</select></div>
+    </div>
+    <div class="row">
+      <div><label>Send to</label><select class="field" id="cTo">${recipients(kind, r).map(o => `<option value="${esc(o[1])}">${esc(o[0])}</option>`).join("")}</select></div>
+      <div><label>After sending, set status to</label><select class="field" id="cStatus"><option value="">(no change)</option>${(kind==="applications"?D.options.decisions:kind==="employers"?D.options.empFollowUp:D.options.followUp).map(o => `<option>${esc(o)}</option>`).join("")}</select></div>
+    </div>
+    <label>Message text <span class="opt">(you can edit before sending)</span></label>
+    <textarea class="field" id="cText" rows="12"></textarea>
+    <div class="btns" style="margin-top:10px">
+      <button class="btn wa" onclick="sendOne('whatsapp')">WhatsApp</button>
+      <button class="btn" onclick="sendOne('sms')" ${D.smsEnabled ? "" : "disabled title='Add an Arkesel SMS key to enable'"}>SMS</button>
+      ${kind === "applications" && r["Email"] ? `<button class="btn ghost" onclick="sendOne('email')">Email ${esc(r["Email"])}</button>` : ""}
+      <button class="btn ghost" onclick="navigator.clipboard.writeText($('cText').value).then(()=>toast('Copied'))">Copy</button>
+    </div>
+    <p class="hint">WhatsApp opens the chat with the message ready – just tap send. SMS strips *bold* marks automatically.</p>
+  </div>`;
+}
+function rowOf(kind, ref){ return D[kind].find(x => (x["Ref No"] || x["App Ref"]) === ref); }
+function fillCmp(){
+  if(!$("cTpl")) return;
+  const {kind, ref} = window._cmp, r = rowOf(kind, ref);
+  const key = $("cTpl").value, job = jobById($("cJob").value) || null;
+  if(key){ $("cText").value = fill(D.tpl[key].Message, varsFor(kind, r, job)); $("cStatus").value = STATUS_AFTER[key] || ""; }
+}
+async function quick(type){
+  const {kind, ref} = window._cmp, r = rowOf(kind, ref);
+  const to = $("cTo").value;
+  if(!intl(to)) return toast("No valid phone number");
+  if(type === "call") location.href = "tel:+" + intl(to);
+  else window.open("https://wa.me/" + intl(to), "_blank");
+  try{
+    await call({action:"admin_send", items:[{sheet: kind, ref, name: r["Full Name"] || r["Business / Employer"], channel: type === "call" ? "call" : "whatsapp",
+      to, template: type === "call" ? "Phone call" : "Voice note reply", text: type === "call" ? "(phone call)" : "(voice note sent on WhatsApp)", status: $("cStatus").value}]});
+    D.messages.push({Date: new Date().toLocaleString(), Ref: ref, Name: r["Full Name"] || r["Business / Employer"], Channel: type === "call" ? "Phone call" : "WhatsApp", To: to, Template: type === "call" ? "Phone call" : "Voice note reply", Message: type === "call" ? "(phone call)" : "(voice note sent on WhatsApp)", Status: "Logged"});
+    toast("Logged ✓ – set the status after your conversation");
+  }catch(e){}
+}
+async function sendOne(channel){
+  const {kind, ref} = window._cmp, r = rowOf(kind, ref);
+  const text = $("cText").value.trim(); if(!text) return toast("Message is empty");
+  const to = channel === "email" ? r["Email"] : $("cTo").value;
+  if(channel !== "email" && !intl(to)) return toast("No valid phone number");
+  const item = {sheet: kind, ref, name: r["Full Name"] || r["Business / Employer"], channel, to, template: $("cTpl").value || "Custom", text, status: $("cStatus").value,
+    subject: D.company + " – " + (jobById($("cJob").value)||{title:"Recruitment"}).title};
+  if(channel === "whatsapp") window.open("https://wa.me/" + intl(to) + "?text=" + encodeURIComponent(text), "_blank");
+  if(channel === "email") location.href = "mailto:" + encodeURIComponent(to) + "?subject=" + encodeURIComponent(item.subject) + "&body=" + encodeURIComponent(text.replace(/\*/g, ""));
+  try{
+    const res = await call({action:"admin_send", items:[item]});
+    const x = res.results && res.results[0];
+    toast(x && x.ok ? (channel === "whatsapp" ? "Logged ✓" : "Sent ✓") : "Not sent: " + (x ? x.info : "error"));
+    if(x && x.ok){
+      D.messages.push({Date: new Date().toLocaleString(), Ref: ref, Name: item.name, Channel: channel, To: to, Template: item.template, Message: text, Status: x.info});
+      if(item.status){ r[kind === "applications" ? "Decision" : "Follow-up Status"] = item.status; }
+      render();
+      ({seekers: openSeeker, employers: openEmp, applications: openApp})[kind](ref);
+      if(kind === "applications") itab([...$("itabs").children][3], "iMsg");
+    }
+  }catch(e){ toast(e.message); }
+}
+
+/* ================= Bulk messaging ================= */
+function openBulk(kind, preset, presetJob){
+  const rows = [...SEL].map(ref => rowOf(kind, ref)).filter(Boolean);
+  if(!rows.length) return toast("Select people first");
+  const tpls = D.templates.filter(t => t.For === "Seeker" && t.Key !== "ACK_AUTO");
+  $("bulkCard").innerHTML = `<div style="display:flex;justify-content:space-between"><h2 style="margin:0">Message ${rows.length} job seekers</h2><button class="x" style="background:none;border:0;font-size:26px;cursor:pointer" onclick="$('bulkModal').classList.remove('on')">&times;</button></div>
+    <div class="row"><div><label>Message</label><select class="field" id="bTpl">${tpls.map(t => `<option value="${esc(t.Key)}" ${t.Key===(preset||"ACK_FULL")?"selected":""}>${esc(t.Name)}</option>`).join("")}</select></div>
+    <div><label>About job</label><select class="field" id="bJob"><option value="">Each person's own job</option>${D.jobs.map(j => `<option value="${esc(j.id)}">${esc(j.title)} – ${esc(j.location)}</option>`).join("")}</select></div></div>
+    <label>Preview (first person)</label><textarea class="field" id="bPrev" rows="7" readonly></textarea>
+    <p class="hint">Each message is personalised with the person's name, reference and job. Helpers are messaged for seekers with no phone.</p>
+    <div class="btns" style="margin:10px 0">
+      <button class="btn" id="bSms" ${D.smsEnabled ? "" : "disabled title='Add an Arkesel SMS key to enable'"}>Send SMS to all ${rows.length}</button>
+      <button class="btn wa" id="bWa">WhatsApp one by one</button>
+    </div>
+    <div id="bQueue"></div>`;
+  if(presetJob) $("bJob").value = presetJob;
+  const job = r => jobById($("bJob").value) || jobFor(r);
+  const items = () => rows.map(r => ({sheet: kind, ref: r["Ref No"], name: r["Full Name"], to: r["WhatsApp"] || r["Phone"] || r["Helper Phone"], template: $("bTpl").value,
+    text: fill(D.tpl[$("bTpl").value].Message, varsFor(kind, r, job(r))), status: STATUS_AFTER[$("bTpl").value] || ""}));
+  const prev = () => $("bPrev").value = items()[0].text;
+  $("bTpl").onchange = prev; $("bJob").onchange = prev; prev();
+  $("bSms").onclick = async () => {
+    if(!confirm(`Send SMS to ${rows.length} people now?`)) return;
+    $("bSms").disabled = true; $("bSms").textContent = "Sending…";
+    try{
+      const res = await call({action:"admin_send", items: items().map(i => Object.assign(i, {channel:"sms"}))});
+      const ok = res.results.filter(x => x.ok).length;
+      toast(`${ok} of ${rows.length} SMS sent`); SEL.clear(); $('bulkModal').classList.remove('on'); load();
+    }catch(e){ toast(e.message); $("bSms").disabled = false; }
+  };
+  $("bWa").onclick = () => {
+    const list = items();
+    $("bQueue").innerHTML = `<p class="hint">Tap each green button, send in WhatsApp, then come back for the next one.</p>` + list.map((i, n) =>
+      `<div class="q-item" id="qi${n}"><span class="sp"><b>${esc(i.name)}</b> <small class="muted">${esc(i.to)}</small></span><button class="btn wa sm" onclick="waQueue(${n})">Open WhatsApp</button></div>`).join("");
+    window._queue = list;
+  };
+  $("bulkModal").classList.add("on");
+}
+async function waQueue(n){
+  const i = window._queue[n];
+  if(!intl(i.to)) return toast("No valid number for " + i.name);
+  window.open("https://wa.me/" + intl(i.to) + "?text=" + encodeURIComponent(i.text), "_blank");
+  $("qi" + n).classList.add("done");
+  try{ await call({action:"admin_send", items:[Object.assign({}, i, {channel:"whatsapp"})]}); const r = rowOf(i.sheet, i.ref); if(i.status && r) r["Follow-up Status"] = i.status; }catch(e){}
+  if(window._queue.every((_, k) => $("qi" + k).classList.contains("done"))){ toast("All done ✓"); SEL.clear(); render(); }
+}
+
+/* ================= Demo data ================= */
+function demoWav(){
+  // a short three-tone sound so the player can be tried in demo mode
+  const sr = 8000, n = sr * 2, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const w = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0,"RIFF"); v.setUint32(4, 36 + n*2, true); w(8,"WAVEfmt "); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+  v.setUint32(24,sr,true); v.setUint32(28,sr*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true); w(36,"data"); v.setUint32(40,n*2,true);
+  for(let i = 0; i < n; i++){ const f = [440,550,660][Math.floor(i / (n/3))]; v.setInt16(44 + i*2, Math.sin(2*Math.PI*f*i/sr) * 9000 * Math.min(1, (n-i)/800), true); }
+  let bin = ""; new Uint8Array(buf).forEach(b => bin += String.fromCharCode(b)); return btoa(bin);
+}
+function demoCall(b){
+  if(b.action === "admin_audio") return {ok:true, mime:"audio/wav", b64: demoWav()};
+  if(b.action === "admin_settings_save"){ DEMO_DATA.theme = b.theme; return {ok:true, theme: b.theme}; }
+  if(b.action === "admin_team_add"){ DEMO_DATA.admins.push({email: b.email, since: "today"}); return {ok:true}; }
+  if(b.action === "admin_team_remove"){ DEMO_DATA.admins = DEMO_DATA.admins.filter(a => a.email !== b.email); return {ok:true}; }
+  if(b.action === "admin_job_save"){
+    const j = Object.assign({}, b.job);
+    if(!j.id){ j.id = "J" + String(Math.max(0, ...DEMO_DATA.jobs.map(x => parseInt(x.id.slice(1)) || 0)) + 1).padStart(3, "0"); }
+    if(j.closing){ const d = new Date(j.closing); j.closing = d.toLocaleDateString("en-GB", {day:"numeric", month:"short", year:"numeric"}); }
+    const i = DEMO_DATA.jobs.findIndex(x => x.id === j.id); i >= 0 ? DEMO_DATA.jobs[i] = j : DEMO_DATA.jobs.push(j);
+    return {ok:true, job: j};
+  }
+  if(b.action === "admin_data") return JSON.parse(JSON.stringify(DEMO_DATA));
+  if(b.action === "admin_send") return {ok:true, results: b.items.map(i => ({ref:i.ref, ok: i.channel !== "sms" || false, info: i.channel === "sms" ? "Demo: SMS not sent" : "Opened in WhatsApp"}))};
+  return {ok:true};
+}
+const DEMO_APP = {fullName:"Akosua Frimpong", phone:"0244111222", email:"akosua.f@example.com", town:"Agogo", position:"Accounts Officer", seekerRef:"JS-0004", nationalService:"Completed",
+  summary:"Accounting graduate with three years' experience in bookkeeping, payroll and bank reconciliation for a busy trading company. Accurate, organised and confident with Excel and QuickBooks.",
+  skills:"Bookkeeping, Payroll, Bank reconciliation, Financial reporting, Customer service", computer:["MS Excel","MS Word","Accounting software","Email & Internet"], languages:["English","Twi"],
+  education:[{level:"Bachelor's Degree", course:"BSc Accounting", institution:"KNUST", year:"2021", grade:"Second Class Upper"},{level:"SHS / WASSCE", course:"Business", institution:"Agogo State College", year:"2016", grade:""}],
+  certs:[{name:"ICAG Level 1", body:"Institute of Chartered Accountants Ghana", year:"2023"}],
+  work:[{title:"Accounts Assistant", employer:"Owusu Trading Enterprise", location:"Konongo", from:"2023-01", to:"", current:true, duties:"Prepare monthly payroll for 35 staff\nReconcile three bank accounts every month\nCut late supplier payments by setting up a payment schedule"},
+        {title:"National Service – Accounts", employer:"Asante Akyem North Municipal Assembly", location:"Agogo", from:"2021-10", to:"2022-09", current:false, duties:"Recorded revenue collections and prepared weekly summaries"}],
+  totalYears:3.2, achievement:"At Owusu Trading our supplier payments were often late, which led to penalties. I listed every supplier's terms in Excel, set up a weekly payment schedule and shared it with the manager. Within three months late payments fell from about ten a month to one, and we stopped paying penalty fees.",
+  problem:"Our bank balance did not match the cash book by GH₵ 4,000. I traced each transaction for the month and found two duplicated cheques and a bank charge not recorded. I corrected the entries and created a monthly reconciliation checklist.",
+  motivation:"I want to grow as an accountant in a company that is expanding. I bring solid bookkeeping and payroll experience, strong Excel skills and a habit of building simple systems that prevent errors.",
+  requirements:[{req:"Bachelor's degree in Accounting, Finance or related field", answer:"Yes", evidence:"BSc Accounting, KNUST 2021"},{req:"At least 2 years accounting experience", answer:"Yes", evidence:"3 years at Owusu Trading + National Service"},{req:"Good knowledge of Excel and accounting software", answer:"Yes", evidence:"Excel daily, QuickBooks"},{req:"Completed National Service", answer:"Yes", evidence:"2021/22, Municipal Assembly"}],
+  questions:[{q:"Which accounting software have you used, and for what tasks?", answer:"QuickBooks for invoicing, payroll and monthly reports; Excel for reconciliations and budgets."},{q:"Describe how you would reconcile a bank statement that does not match the cash book.", answer:"Compare each entry, tick matching items, list unpresented cheques and uncredited deposits, record bank charges and interest, correct errors, then prepare the reconciliation statement."}],
+  salary:"3,000", availability:"Within a month", relocate:"Yes",
+  referees:[{name:"Mr. Kwame Owusu", position:"Managing Director, Owusu Trading", phone:"0201234567", relationship:"Current employer"},{name:"Dr. Ama Boateng", position:"Lecturer, KNUST School of Business", phone:"0277654321", relationship:"Former lecturer"}]};
+const DEMO_APP2 = Object.assign({}, DEMO_APP, {fullName:"Yaw Darko", phone:"0549998887", email:"", seekerRef:"", summary:"HND Accounting holder with one year of experience.", achievement:"Helped organise school records.", problem:"", motivation:"I need a job to support my family and learn more.",
+  education:[{level:"Diploma / HND", course:"HND Accountancy", institution:"Kumasi Technical University", year:"2023"}], certs:[], work:[{title:"Shop Assistant", employer:"Darko Stores", location:"Agogo", from:"2024-01", to:"2024-12", current:false, duties:"Sales and records"}], totalYears:1,
+  requirements:[{req:"Bachelor's degree in Accounting, Finance or related field", answer:"Partly", evidence:"HND Accountancy"},{req:"At least 2 years accounting experience", answer:"No", evidence:""},{req:"Good knowledge of Excel and accounting software", answer:"Partly", evidence:"Excel basics"},{req:"Completed National Service", answer:"Yes", evidence:""}],
+  availability:"Immediately", referees:[{name:"Mr. Darko", position:"Owner, Darko Stores", phone:"0240000001"}]});
+const DEMO_DATA = {
+  ok:true, company: CONFIG.COMPANY, siteUrl: CONFIG.SITE_URL, contact:"024 000 0000", smsEnabled:false, me:"you@example.com",
+  theme: (() => { try{ return JSON.parse(localStorage.getItem("jc_demo_theme")) || {brand:"#0f5c4a", accent:"#f2a516"}; }catch(e){ return {brand:"#0f5c4a", accent:"#f2a516"}; } })(),
+  admins:[{email:"you@example.com", since:"6 Dec 2026"}],
+  jobs: DEMO_JOBS.map(j => Object.assign({status:"Open", interviewDate:"Mon 12 Jan 2027, 10:00am", interviewVenue:"Peaceway Limited office, Agogo"}, j)),
+  seekers:[
+    {"Ref No":"JS-0001","Date":"2 Dec 2026","Job / Interest":"Delivery Rider – Agogo","Full Name":"Kwabena Mensah","Phone":"0241234567","WhatsApp":"","Gender":"Male","Town":"Agogo","Skills":"Driving, Delivery / Rider","Other Skills":"Motorbike licence Cat. A","Can Read/Write":"Yes","Education":"JHS / BECE","Experience":"3 – 5 years","Can Start":"Immediately","Note":"","Filled By":"Self","Follow-up Status":"New","Job ID":"J003"},
+    {"Ref No":"JS-0002","Date":"3 Dec 2026","Job / Interest":"General – based on my skills","Full Name":"Yaw Boateng","Phone":"","WhatsApp":"","Gender":"Male","Town":"Hwidiem","Skills":"Farming, Labourer / Carrying","Other Skills":"Cocoa farming, can use cutlass and spraying machine","Can Read/Write":"No","Education":"No formal education","Experience":"More than 5 years","Can Start":"Immediately","Filled By":"Helper","Helper Name":"Kofi Asante","Helper Phone":"0207778889","Relationship":"Family member","Follow-up Status":"New","Job ID":""},
+    {"Ref No":"JS-0003","Date":"3 Dec 2026","Job / Interest":"Sales Representative – Konongo","Full Name":"Abena Owusu","Phone":"0551112223","WhatsApp":"0551112223","Gender":"Female","Town":"Konongo","Skills":"Sales / Marketing, Shop attendant","Can Read/Write":"Yes","Education":"SHS / WASSCE","Experience":"1 – 2 years","Can Start":"Within 2 weeks","Filled By":"Self","Follow-up Status":"Acknowledged","Job ID":"J002","Last Message":"ACK_FULL 3 Dec 2026"},
+    {"Ref No":"JS-0004","Date":"4 Dec 2026","Job / Interest":"Accounts Officer – Agogo","Full Name":"Akosua Frimpong","Phone":"0244111222","WhatsApp":"","Gender":"Female","Town":"Agogo","Skills":"Computer / Office work","Other Skills":"Accounting, payroll","Can Read/Write":"Yes","Education":"Degree or higher","Experience":"3 – 5 years","Can Start":"Within a month","Filled By":"Self","Follow-up Status":"Invited to apply","Job ID":"J001","Application Ref":"AP-0001"},
+    {"Ref No":"JS-0005","Date":"4 Dec 2026","Job / Interest":"ICT / Data Officer – Agogo","Full Name":"Emmanuel Asare","Phone":"0262223334","Gender":"Male","Town":"Juansa","Skills":"Computer / Office work","Other Skills":"Networking, Excel","Can Read/Write":"Yes","Education":"Diploma / HND","Experience":"1 – 2 years","Can Start":"Immediately","Filled By":"Self","Follow-up Status":"New","Job ID":"J004"},
+    {"Ref No":"JS-0007","Date":"6 Dec 2026","Job / Interest":"General – voice note","Full Name":"🎤 Voice note – listen","Phone":"0245556667","Town":"(in voice note)","Skills":"Farming, Building / Masonry","Can Read/Write":"Not stated (voice)","Note":"Registered by voice note. Listen, then call back.","Filled By":"Voice","Follow-up Status":"New","Job ID":"","Voice Note":"https://drive.google.com/file/d/DEMO_VOICE_FILE_ID_0000000000/view"},
+    {"Ref No":"JS-0008","Date":"6 Dec 2026","Job / Interest":"General – based on my skills","Full Name":"Afia Serwaa","Phone":"0596667778","Gender":"Female","Town":"Agogo","Skills":"Kenkey making & packaging (Dokono), Baking helper","Can Read/Write":"A little","Education":"JHS / BECE","Experience":"More than 5 years","Can Start":"Immediately","Filled By":"Self","Follow-up Status":"New","Work Arrangement":"Casual (by day)"},
+    {"Ref No":"JS-0006","Date":"5 Dec 2026","Job / Interest":"General – based on my skills","Full Name":"Grace Adjei","Phone":"0573334445","Gender":"Female","Town":"Agogo","Skills":"Sewing / Tailoring, Cooking / Catering","Can Read/Write":"A little","Education":"Primary","Experience":"More than 5 years","Can Start":"Immediately","Filled By":"Self","Follow-up Status":"New","Job ID":""}
+  ],
+  applications:[
+    {"App Ref":"AP-0001","Date":"5 Dec 2026","Seeker Ref":"JS-0004","Job ID":"J001","Job Title":"Accounts Officer","Full Name":"Akosua Frimpong","Phone":"0244111222","Email":"akosua.f@example.com","Town":"Agogo","Highest Qualification":"Bachelor's Degree","Field of Study":"BSc Accounting","Years Experience":3.2,"Current / Last Role":"Accounts Assistant – Owusu Trading Enterprise","Expected Salary":"3,000","Availability":"Within a month","Auto Score":91,"Score Breakdown":"Education 25/25 · Experience 13/20 · Requirements 25/25 · Answers 15/15 · Availability 6/10 · Referees 5/5","Decision":"Pending","Data": JSON.stringify(DEMO_APP)},
+    {"App Ref":"AP-0002","Date":"5 Dec 2026","Seeker Ref":"","Job ID":"J001","Job Title":"Accounts Officer","Full Name":"Yaw Darko","Phone":"0549998887","Email":"","Town":"Agogo","Highest Qualification":"Diploma / HND","Field of Study":"HND Accountancy","Years Experience":1,"Current / Last Role":"Shop Assistant – Darko Stores","Expected Salary":"3,000","Availability":"Immediately","Auto Score":45,"Score Breakdown":"Education 12/25 · Experience 4/20 · Requirements 9/25 · Answers 3/15 · Availability 10/10 · Referees 2.5/5","Decision":"Pending","Data": JSON.stringify(DEMO_APP2)}
+  ],
+  employers:[{"Ref No":"EM-0002","Date":"6 Dec 2026","Business / Employer":"🎤 Voice note – listen","Contact Person":"(in voice note)","Phone":"0208889990","Workers Needed":"Farming, Labourer / Carrying","Details":"Sent as a voice note. Listen, then call back.","Follow-up Status":"New","Voice Note":"https://drive.google.com/file/d/DEMO_VOICE_FILE_ID_0000000001/view"},{"Ref No":"EM-0001","Date":"4 Dec 2026","Business / Employer":"Grace Enterprise","Contact Person":"Mrs. Grace Ofori","Phone":"0249990001","Business Type":"Shop / Trading","Location":"Agogo","Workers Needed":"Shop attendant, Cleaning","No. of Workers":2,"Job Type":"Full-time","When Needed":"Within 2 weeks","Pay Offered":"GH₵ 900 / month","Details":"Must be honest and able to count money","Follow-up Status":"New"}],
+  templates: [
+    {Key:"ACK_AUTO",Name:"Automatic acknowledgement (SMS)",For:"Seeker",Message:"Hello {first_name}, {company} has received your interest in {job}{at_location}. Ref: {ref}. We will review and contact you.{apply_sentence} Details: {joblink}"},
+    {Key:"ACK_FULL",Name:"Acknowledgement with job details (WhatsApp)",For:"Seeker",Message:"Hello {first_name} 👋\n\nThank you for your interest in the *{job}* position with *{company}*. Your reference number is *{ref}*.\n\n*Job highlights*\n📍 Location: {location}\n🕒 Type: {type}\n💰 Pay: {salary}\n📅 Closing date: {closing}\n\n*What you will do*\n{responsibilities}\n\n*Requirements*\n{requirements}\n\n*What happens next*\n1. We review all interests after the closing date.\n2. Shortlisted people are called for a short interview.\n3. Successful candidates receive an offer and start date.{apply_sentence}\n\nFull details: {joblink}\nQuestions? Call {contact}.\n– {company} Recruitment Team"},
+    {Key:"APPLY_INVITE",Name:"Invite to complete application form",For:"Seeker",Message:"Hello {first_name}, thank you for your interest in *{job}* at *{company}*. To move to the next stage, please complete our application form (about 15 minutes). It also builds a CV you can download:\n{applylink}\n\nPlease complete it before {closing}. Ref: {ref}"},
+    {Key:"KEEP_ON_FILE",Name:"No suitable job yet – kept on file",For:"Seeker",Message:"Hello {first_name}, thank you for registering with {company}. We don't have a suitable opening for your skills right now, but we have kept your details and will contact you when one comes up. Ref: {ref}"},
+    {Key:"NEW_JOB_ALERT",Name:"New job matching their skills",For:"Seeker",Message:"Hello {first_name}, a new job that matches your skills is open at {company}: *{job}* in {location} ({salary}). Reply YES if you are interested, or see details: {joblink}"},
+    {Key:"APP_RECEIVED",Name:"Application received (automatic)",For:"Applicant",Message:"Dear {first_name}, we have received your application for {job} at {company} (Ref {appref}). Our team will review it, and shortlisted candidates will be contacted for interview. Thank you."},
+    {Key:"SHORTLIST",Name:"Shortlisted – interview invitation",For:"Applicant",Message:"Congratulations {first_name}! 🎉 You have been shortlisted for *{job}* at *{company}*.\n\n*Interview*\n📅 {interview_date}\n📍 {interview_venue}\n\nPlease bring your Ghana Card and your original certificates with copies.\nReply YES to confirm you will attend. Ref: {appref}"},
+    {Key:"NOT_SUCCESSFUL",Name:"Not successful this time",For:"Applicant",Message:"Dear {first_name}, thank you for your interest in *{job}* at *{company}*. After careful review, we will not be moving forward with your application this time. We have kept your details for future openings that match your profile. We wish you all the best."},
+    {Key:"OFFER",Name:"Job offer",For:"Applicant",Message:"Dear {first_name}, we are pleased to offer you the position of *{job}* at *{company}*, {location}. Please call {contact} or reply to this message to agree your start date and next steps. Congratulations! 🎉"},
+    {Key:"EMPLOYER_ACK",Name:"Employer request received (automatic)",For:"Employer",Message:"Hello {first_name}, thank you for contacting {company}. We have received your request (Ref {ref}) for {workers}. We will contact you within 2 working days with suitable candidates."}
+  ],
+  messages:[{Date:"3 Dec 2026",Ref:"JS-0003",Name:"Abena Owusu",Channel:"WhatsApp",To:"0551112223",Template:"ACK_FULL",Message:"Hello Abena 👋 Thank you for your interest in the Sales Representative position…",Status:"Opened in WhatsApp"}],
+  options:{followUp:["New","Acknowledged","Invited to apply","Called","No answer","Shortlisted","Placed","Kept on file","Not suitable"], empFollowUp:["New","Acknowledged","Called","Sending workers","Filled","Cancelled"], decisions:["Pending","Shortlist","Interview","Recruit","Hold","Reject"]}
+};
+
+/* ================= Boot ================= */
+TOKEN = ss.get("jc_tok") || "";
+if(TOKEN) start();
+</script>
+</body>
+</html>

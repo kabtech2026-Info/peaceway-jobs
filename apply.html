@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Application form</title>
+<meta property="og:title" content="Complete your job application">
+<meta property="og:image" content="https://kabtech2026-info.github.io/peaceway-jobs/images/og-seekers.png">
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  .head{padding:22px 0 6px}
+  .head h1{margin:4px 0 6px;font-size:clamp(23px,4.5vw,30px)}
+  .progress{display:flex;gap:6px;margin:16px 0 6px}
+  .progress div{flex:1;height:6px;border-radius:3px;background:var(--line)}
+  .progress div.on{background:var(--brand)}
+  .stepname{font-size:13px;color:var(--muted);margin-bottom:12px}
+  .step{display:none}
+  .step.on{display:block}
+  .step h2{margin:0 0 4px;font-size:20px}
+  .rep{border:1px solid var(--line);border-radius:12px;padding:4px 14px 14px;margin-top:12px;position:relative;background:#fbfcfc}
+  .rep .rm{position:absolute;top:8px;right:8px;background:none;border:0;color:var(--err);cursor:pointer;font-size:13px;font-weight:600}
+  .rep h4{margin:10px 0 0;font-size:14px;color:var(--brand)}
+  .star{background:var(--warn-soft);border-radius:10px;padding:10px 14px;font-size:14px;margin-top:10px}
+  .star b{color:var(--warn)}
+  .req{border-top:1px solid var(--line);padding:12px 0 4px}
+  .req:first-child{border-top:0}
+  .req p{margin:0 0 8px;font-weight:600}
+  .nav{display:flex;justify-content:space-between;gap:10px;margin:18px 0 40px}
+  .counter{font-size:12px;color:var(--muted);text-align:right}
+  .privacy{font-size:13px;color:var(--muted);background:#f3f6f5;border-radius:10px;padding:10px 14px;margin-top:12px}
+  .done-top{text-align:center;padding:26px 0 10px}
+  .done-top .tick{width:64px;height:64px;border-radius:50%;background:var(--ok-soft);color:var(--ok);font-size:34px;display:flex;align-items:center;justify-content:center;margin:0 auto 10px}
+
+  /* ---------- Paper (blank) form ---------- */
+  .paper{background:#fff;max-width:794px;margin:20px auto;padding:34px 40px;font-size:13px;color:#111}
+  .paper h1{font-size:20px;margin:0}
+  .paper .ph{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid var(--brand);padding-bottom:10px;margin-bottom:12px}
+  .paper h2{font-size:13px;background:var(--brand);color:var(--brand-ink,#fff);padding:5px 10px;margin:16px 0 8px;text-transform:uppercase;letter-spacing:.8px;break-after:avoid}
+  .paper .ln{display:flex;gap:8px;align-items:flex-end;margin:9px 0}
+  .paper .ln span{white-space:nowrap}
+  .paper .ln i{flex:1;border-bottom:1px solid #444;height:16px}
+  .paper .cols{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
+  .paper table{width:100%;border-collapse:collapse;margin-top:4px}
+  .paper th,.paper td{border:1px solid #555;padding:5px;text-align:left;font-size:12px}
+  .paper td{height:28px}
+  .paper .box{border:1px solid #555;min-height:84px;margin-top:4px}
+  .paper .q{margin-top:10px;font-weight:600;break-inside:avoid}
+  .paper .opts{display:flex;flex-wrap:wrap;gap:4px 16px;margin:4px 0}
+  .paper .opts span::before{content:"☐ ";font-size:14px}
+  .paper .note{font-size:12px;color:#444}
+  .paper .sec{break-inside:avoid}
+  @page{size:A4;margin:14mm}
+  @media print{ .paper{margin:0;padding:0;max-width:none} }
+</style>
+<script src="assets/theme.js"></script>
+</head>
+<body>
+<div class="topbar no-print"><div class="wrap"><a href="index.html" id="siteName">Jobs</a><a class="small" id="backJob" href="index.html">← Back</a></div></div>
+
+<div id="formApp" class="wrap">
+  <div class="head">
+    <div class="muted" id="coName"></div>
+    <h1 id="title">Application form</h1>
+    <p class="muted" style="margin:0">About 15 minutes. Your answers are saved on this phone as you go, and at the end they build a <b>CV you can download</b>.
+      <a href="#" id="paperLink">Prefer paper? Print the blank form.</a></p>
+  </div>
+
+  <div class="progress" id="progress"></div>
+  <div class="stepname" id="stepname"></div>
+
+  <form id="f" novalidate class="card">
+    <!-- 1 -->
+    <section class="step" data-name="About you">
+      <h2>About you</h2>
+      <label for="fullName">Full name</label><input class="field" id="fullName" autocomplete="name">
+      <div class="row">
+        <div><label for="phone">Phone number</label><input class="field" id="phone" type="tel" inputmode="tel" placeholder="024 123 4567"></div>
+        <div><label for="email">Email <span class="opt">(recommended)</span></label><input class="field" id="email" type="email" autocomplete="email" placeholder="you@example.com"></div>
+      </div>
+      <div class="row">
+        <div><label for="town">Town / where you live</label><input class="field" id="town" placeholder="e.g. Agogo"></div>
+        <div><label for="gender">Gender</label><select class="field" id="gender"><option value="">Select…</option><option>Male</option><option>Female</option><option>Prefer not to say</option></select></div>
+      </div>
+      <div class="row">
+        <div><label for="position">Position applying for</label><input class="field" id="position"></div>
+        <div><label for="seekerRef">Reference number <span class="opt">(if you have one)</span></label><input class="field" id="seekerRef" placeholder="e.g. JS-0012"></div>
+      </div>
+      <label for="linkedin">LinkedIn or portfolio link <span class="opt">(optional)</span></label><input class="field" id="linkedin" placeholder="https://">
+    </section>
+
+    <!-- 2 -->
+    <section class="step" data-name="Education">
+      <h2>Education & qualifications</h2>
+      <p class="muted" style="margin:0">Start with your highest qualification.</p>
+      <div id="eduList"></div>
+      <button type="button" class="btn ghost sm" style="margin-top:10px" onclick="addEdu()">+ Add another qualification</button>
+      <h3 style="margin:22px 0 0;font-size:16px">Professional certificates & licences <span class="opt muted" style="font-weight:400;font-size:14px">(optional)</span></h3>
+      <p class="hint">e.g. ICAG, CIMA, driving licence, teaching licence, Cisco CCNA, first aid…</p>
+      <div id="certList"></div>
+      <button type="button" class="btn ghost sm" style="margin-top:10px" onclick="addCert()">+ Add certificate</button>
+      <label for="nationalService">National Service</label>
+      <select class="field" id="nationalService"><option value="">Select…</option><option>Completed</option><option>Currently serving</option><option>Not yet done</option><option>Exempted</option><option>Not applicable</option></select>
+    </section>
+
+    <!-- 3 -->
+    <section class="step" data-name="Work experience">
+      <h2>Work experience</h2>
+      <p class="muted" style="margin:0">Start with your current or most recent job. Include internships, National Service and volunteer work.</p>
+      <label class="check"><input type="checkbox" id="noWork"> I have no work experience yet</label>
+      <div id="workList"></div>
+      <button type="button" class="btn ghost sm" style="margin-top:10px" id="addWorkBtn" onclick="addWork()">+ Add another job</button>
+    </section>
+
+    <!-- 4 -->
+    <section class="step" data-name="Skills & strengths">
+      <h2>Skills & strengths</h2>
+      <label for="summary">Describe yourself professionally in 2–3 sentences</label>
+      <textarea class="field" id="summary" rows="3" maxlength="600" placeholder="e.g. Accounting graduate with 3 years' experience in bookkeeping and payroll for a busy trading company. Accurate, organised and good with Excel."></textarea>
+      <p class="hint">This becomes the profile at the top of your CV.</p>
+      <label for="skills">Your key skills <span class="opt">(separate with commas)</span></label>
+      <input class="field" id="skills" placeholder="e.g. Bookkeeping, Payroll, Customer service, Report writing">
+      <label>Computer skills</label><div class="chips" id="computer"></div>
+      <label>Languages you speak</label><div class="chips" id="languages"></div>
+
+      <div class="star"><b>Tip – answer with an example (STAR):</b> the <b>S</b>ituation, the <b>T</b>ask you had, the <b>A</b>ction you took and the <b>R</b>esult. Examples can come from work, school, church or community.</div>
+      <label for="achievement">Tell us about an achievement you are proud of. What did you do, and what was the result?</label>
+      <textarea class="field" id="achievement" rows="4" maxlength="1200"></textarea><div class="counter" data-for="achievement"></div>
+      <label for="problem">Describe a time you solved a difficult problem. <span class="opt">(optional)</span></label>
+      <textarea class="field" id="problem" rows="4" maxlength="1200"></textarea><div class="counter" data-for="problem"></div>
+      <label for="motivation" id="motLabel">Why do you want this job, and what will you bring to us?</label>
+      <textarea class="field" id="motivation" rows="4" maxlength="1200"></textarea><div class="counter" data-for="motivation"></div>
+    </section>
+
+    <!-- 5 -->
+    <section class="step" data-name="Fit for the job">
+      <h2>Your fit for this job</h2>
+      <div id="reqBox"></div>
+      <div id="qBox"></div>
+      <div class="row">
+        <div><label for="salary">Expected monthly salary (GH₵)</label><input class="field" id="salary" inputmode="numeric" placeholder="e.g. 2,800"></div>
+        <div><label for="availability">When can you start?</label>
+          <select class="field" id="availability"><option value="">Select…</option><option>Immediately</option><option>Within 2 weeks</option><option>Within a month</option><option>1 – 3 months</option></select></div>
+      </div>
+      <label>Are you willing to relocate if needed?</label>
+      <div class="seg"><label><input type="radio" name="relocate" value="Yes">Yes</label><label><input type="radio" name="relocate" value="No">No</label><label><input type="radio" name="relocate" value="Maybe">Maybe</label></div>
+    </section>
+
+    <!-- 6 -->
+    <section class="step" data-name="Referees & declaration">
+      <h2>Referees</h2>
+      <p class="muted" style="margin:0">Two people who know your work or studies (not family members), e.g. a former supervisor, lecturer or headteacher.</p>
+      <div id="refList"></div>
+      <h2 style="margin-top:22px">Declaration</h2>
+      <label class="check"><input type="checkbox" id="declaration"> I confirm that the information I have given is true and complete. I understand that false information may lead to my application being rejected or my employment being ended.</label>
+      <label class="check"><input type="checkbox" id="consent"> I agree that <span class="coName"></span> may use my information for recruitment, including contacting my referees if I am shortlisted.</label>
+      <div class="privacy" id="privacy"></div>
+    </section>
+
+    <div class="msg" id="msg"></div>
+  </form>
+  <div class="nav">
+    <button type="button" class="btn ghost" id="back">← Back</button>
+    <button type="button" class="btn" id="next">Next →</button>
+  </div>
+</div>
+
+<div id="doneApp" class="wrap" hidden>
+  <div class="done-top no-print">
+    <div class="tick">✓</div>
+    <h1 style="margin:0">Application sent</h1>
+    <p class="muted" id="doneMsg"></p>
+    <div class="pill" id="doneRef" style="font-size:15px"></div>
+    <p style="margin:16px 0 6px"><b>Here is the CV built from your answers.</b> Download it and keep it for other applications.</p>
+    <div class="btns" style="justify-content:center;margin-bottom:16px">
+      <button class="btn accent" onclick="window.print()">⬇️ Download / print my CV</button>
+      <a class="btn ghost" href="index.html">Back to jobs</a>
+    </div>
+  </div>
+  <div id="cvOut" style="margin-bottom:40px"></div>
+</div>
+
+<div id="paperApp" hidden></div>
+
+<script src="config.js"></script>
+<script src="assets/cv.js"></script>
+<script>
+const P = new URLSearchParams(location.search);
+const JOB_ID = P.get("job") || "", REF = P.get("ref") || "", BLANK = P.get("blank") === "1";
+const $ = id => document.getElementById(id);
+const EDU = ["JHS / BECE","SHS / WASSCE","Technical / Vocational","Certificate","Diploma / HND","Bachelor's Degree","Professional qualification","Master's Degree","Doctorate (PhD)"];
+const COMPUTER = ["MS Word","MS Excel","PowerPoint","Email & Internet","Google Workspace","Accounting software","Data analysis","Graphic design","Programming"];
+const LANGS = ["English","Twi","Fante","Ewe","Ga","Dagbani","Hausa","Nzema","French"];
+const DRAFT = "jc_draft_" + (JOB_ID || "general");
+let JOB = null, step = 0;
+
+$("siteName").textContent = CONFIG.SITE_NAME;
+document.querySelectorAll(".coName").forEach(x => x.textContent = CONFIG.COMPANY);
+$("coName").textContent = CONFIG.COMPANY;
+$("privacy").innerHTML = `<b>Your privacy:</b> ${esc(CONFIG.COMPANY)} collects these details only to assess your application, in line with Ghana's Data Protection Act, 2012 (Act 843). They are seen only by our recruitment team and kept for up to ${esc(CONFIG.RETENTION)}, then deleted. You can ask us to see, correct or delete your details at any time: ${esc(CONFIG.CONTACT)}.`;
+
+const opt = arr => '<option value="">Select…</option>' + arr.map(x => `<option>${esc(x)}</option>`).join("");
+const chips = (el, arr, name) => $(el).innerHTML = arr.map(x => `<label><input type="checkbox" name="${name}" value="${esc(x)}">${esc(x)}</label>`).join("");
+
+/* ---------- repeatable blocks ---------- */
+function block(list, html, removable = true){
+  const d = document.createElement("div"); d.className = "rep";
+  d.innerHTML = (removable ? '<button type="button" class="rm" onclick="this.parentElement.remove()">Remove</button>' : "") + html;
+  $(list).appendChild(d); return d;
+}
+function addEdu(v = {}){
+  const first = !$("eduList").children.length;
+  const d = block("eduList", `<h4>${first ? "Highest qualification" : "Qualification"}</h4>
+    <div class="row"><div><label>Level</label><select class="field" data-k="level">${opt(EDU)}</select></div>
+    <div><label>Course / programme</label><input class="field" data-k="course" placeholder="e.g. BSc Accounting"></div></div>
+    <div class="row3"><div><label>School / institution</label><input class="field" data-k="institution" placeholder="e.g. KNUST"></div>
+    <div><label>Year completed</label><input class="field" data-k="year" inputmode="numeric" maxlength="4" placeholder="2021"></div>
+    <div><label>Class / grade <span class="opt">(optional)</span></label><input class="field" data-k="grade" placeholder="e.g. Second Class Upper"></div></div>`, !first);
+  setVals(d, v);
+}
+function addCert(v = {}){
+  const d = block("certList", `<div class="row3"><div><label>Certificate / licence</label><input class="field" data-k="name"></div>
+    <div><label>Awarded by</label><input class="field" data-k="body"></div><div><label>Year</label><input class="field" data-k="year" inputmode="numeric" maxlength="4"></div></div>`);
+  setVals(d, v);
+}
+function addWork(v = {}){
+  const d = block("workList", `<div class="row"><div><label>Job title</label><input class="field" data-k="title" placeholder="e.g. Accounts Assistant"></div>
+    <div><label>Employer</label><input class="field" data-k="employer"></div></div>
+    <div class="row3"><div><label>Location</label><input class="field" data-k="location"></div>
+    <div><label>From</label><input class="field" type="month" data-k="from"></div>
+    <div><label>To</label><input class="field" type="month" data-k="to"></div></div>
+    <label class="check" style="margin-top:6px"><input type="checkbox" data-k="current"> I still work here</label>
+    <label>Main duties and achievements</label>
+    <textarea class="field" rows="3" data-k="duties" maxlength="900" placeholder="One per line, e.g.&#10;Prepared monthly payroll for 40 staff&#10;Reduced late supplier payments by setting up a payment schedule"></textarea>`, $("workList").children.length > 0);
+  setVals(d, v);
+}
+function addRef(v = {}, n){
+  const d = block("refList", `<h4>Referee ${n}</h4><div class="row"><div><label>Full name</label><input class="field" data-k="name"></div>
+    <div><label>Position & organisation</label><input class="field" data-k="position" placeholder="e.g. Finance Manager, ABC Ltd"></div></div>
+    <div class="row"><div><label>Phone</label><input class="field" type="tel" inputmode="tel" data-k="phone"></div>
+    <div><label>How they know you</label><input class="field" data-k="relationship" placeholder="e.g. Former supervisor"></div></div>`, false);
+  setVals(d, v);
+}
+function setVals(d, v){ d.querySelectorAll("[data-k]").forEach(i => { const x = v[i.dataset.k]; if(x === undefined) return; i.type === "checkbox" ? i.checked = !!x : i.value = x; }); }
+function getRows(list){ return [...$(list).children].map(d => { const o = {}; d.querySelectorAll("[data-k]").forEach(i => o[i.dataset.k] = i.type === "checkbox" ? i.checked : i.value.trim()); return o; }); }
+
+/* ---------- job-specific questions ---------- */
+function buildJobParts(){
+  const reqs = JOB ? lines(JOB.requirements) : [];
+  $("reqBox").innerHTML = reqs.length ? `<p class="muted" style="margin:0 0 4px">Do you meet these requirements? Be honest – “Partly” is fine.</p>` +
+    reqs.map((r,i) => `<div class="req" data-req="${esc(r)}"><p>${esc(r)}</p>
+      <div class="seg"><label><input type="radio" name="rq${i}" value="Yes">Yes</label><label><input type="radio" name="rq${i}" value="Partly">Partly</label><label><input type="radio" name="rq${i}" value="No">No</label></div>
+      <input class="field" style="margin-top:8px" data-ev placeholder="Briefly, how? (e.g. BSc Accounting, KNUST 2021)"></div>`).join("")
+    : `<p class="muted" style="margin:0">Tell us a little about what you are looking for.</p>`;
+  const qs = JOB ? lines(JOB.questions) : [];
+  $("qBox").innerHTML = qs.map((q,i) => `<label for="jq${i}">${esc(q)}</label><textarea class="field" id="jq${i}" data-q="${esc(q)}" rows="3" maxlength="1200"></textarea>`).join("");
+}
+
+/* ---------- collect & restore ---------- */
+function gather(){
+  const work = $("noWork").checked ? [] : getRows("workList");
+  return {
+    formType:"application", jobId: JOB_ID, position: $("position").value.trim(), seekerRef: $("seekerRef").value.trim(),
+    fullName: $("fullName").value.trim(), phone: $("phone").value.trim(), email: $("email").value.trim(), town: $("town").value.trim(),
+    gender: $("gender").value, linkedin: $("linkedin").value.trim(), nationalService: $("nationalService").value,
+    education: getRows("eduList"), certs: getRows("certList"), noWork: $("noWork").checked, work, totalYears: totalYears(work),
+    summary: $("summary").value.trim(), skills: $("skills").value.trim(),
+    computer: [...document.querySelectorAll('[name=computer]:checked')].map(x => x.value),
+    languages: [...document.querySelectorAll('[name=languages]:checked')].map(x => x.value),
+    achievement: $("achievement").value.trim(), problem: $("problem").value.trim(), motivation: $("motivation").value.trim(),
+    requirements: [...document.querySelectorAll("[data-req]")].map(d => ({req: d.dataset.req, answer: (d.querySelector("input:checked")||{}).value || "", evidence: d.querySelector("[data-ev]").value.trim()})),
+    questions: [...document.querySelectorAll("[data-q]")].map(t => ({q: t.dataset.q, answer: t.value.trim()})),
+    salary: $("salary").value.trim(), availability: $("availability").value,
+    relocate: (document.querySelector("[name=relocate]:checked")||{}).value || "",
+    referees: getRows("refList"), declaration: $("declaration").checked, consent: $("consent").checked
+  };
+}
+function saveDraft(){ try{ const g = gather(); g._step = step; localStorage.setItem(DRAFT, JSON.stringify(g)); }catch(e){} }
+function loadDraft(){
+  let d = null; try{ d = JSON.parse(localStorage.getItem(DRAFT) || "null"); }catch(e){}
+  if(!d) return false;
+  ["fullName","phone","email","town","gender","position","linkedin","nationalService","summary","skills","achievement","problem","motivation","salary","availability"].forEach(k => { if(d[k] !== undefined) $(k).value = d[k]; });
+  if(d.seekerRef && !REF) $("seekerRef").value = d.seekerRef;
+  $("eduList").innerHTML = ""; (d.education && d.education.length ? d.education : [{}]).forEach(addEdu);
+  (d.certs || []).forEach(addCert);
+  $("noWork").checked = !!d.noWork; $("workList").innerHTML = ""; (d.work && d.work.length ? d.work : [{}]).forEach(addWork);
+  $("refList").innerHTML = ""; [0,1].forEach(i => addRef((d.referees||[])[i] || {}, i+1));
+  (d.computer||[]).forEach(v => { const x = document.querySelector(`[name=computer][value="${CSS.escape(v)}"]`); if(x) x.checked = true; });
+  (d.languages||[]).forEach(v => { const x = document.querySelector(`[name=languages][value="${CSS.escape(v)}"]`); if(x) x.checked = true; });
+  (d.requirements||[]).forEach(r => { const el = [...document.querySelectorAll("[data-req]")].find(x => x.dataset.req === r.req); if(!el) return;
+    const rd = el.querySelector(`input[value="${r.answer}"]`); if(rd) rd.checked = true; el.querySelector("[data-ev]").value = r.evidence || ""; });
+  (d.questions||[]).forEach(q => { const t = [...document.querySelectorAll("[data-q]")].find(x => x.dataset.q === q.q); if(t) t.value = q.answer || ""; });
+  if(d.relocate){ const r = document.querySelector(`[name=relocate][value="${d.relocate}"]`); if(r) r.checked = true; }
+  step = Math.min(d._step || 0, 5);
+  return true;
+}
+
+/* ---------- steps & validation ---------- */
+const steps = () => [...document.querySelectorAll(".step")];
+function show(n){
+  step = n;
+  steps().forEach((s,i) => s.classList.toggle("on", i === n));
+  $("progress").innerHTML = steps().map((_,i) => `<div class="${i <= n ? "on" : ""}"></div>`).join("");
+  $("stepname").textContent = `Step ${n+1} of ${steps().length}: ${steps()[n].dataset.name}`;
+  $("back").style.visibility = n === 0 ? "hidden" : "visible";
+  $("next").textContent = n === steps().length - 1 ? "Submit application" : "Next →";
+  $("next").className = n === steps().length - 1 ? "btn accent" : "btn";
+  $("msg").className = "msg";
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+const phoneOk = p => /^0\d{9}$/.test(p.replace(/\D/g,"")) || /^233\d{9}$/.test(p.replace(/\D/g,""));
+function fail(t, el){ $("msg").textContent = t; $("msg").className = "msg err"; if(el) el.focus(); return false; }
+function validate(n){
+  const g = gather();
+  if(n === 0){
+    if(!g.fullName) return fail("Please enter your full name.", $("fullName"));
+    if(!phoneOk(g.phone)) return fail("Please enter a valid phone number, e.g. 024 123 4567.", $("phone"));
+    if(g.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(g.email)) return fail("Please check your email address.", $("email"));
+    if(!g.town) return fail("Please enter your town.", $("town"));
+    if(!g.position) return fail("Please enter the position you are applying for.", $("position"));
+  }
+  if(n === 1){
+    if(!g.education[0] || !g.education[0].level || !g.education[0].institution) return fail("Please give your highest qualification and the institution.");
+    if(!g.nationalService) return fail("Please answer the National Service question.", $("nationalService"));
+  }
+  if(n === 2 && !g.noWork){
+    const w = g.work[0] || {};
+    if(!w.title || !w.employer || !w.from) return fail("Please add your most recent job (title, employer and start date), or tick “I have no work experience yet”.");
+    if(g.work.some(x => x.title && !x.current && x.to && x.from && x.to < x.from)) return fail("A job's end date is before its start date. Please check.");
+  }
+  if(n === 3){
+    if(g.summary.length < 30) return fail("Please describe yourself in 2–3 sentences.", $("summary"));
+    if(!g.skills) return fail("Please list a few key skills.", $("skills"));
+    if(g.achievement.length < 40) return fail("Please tell us about an achievement (a few sentences).", $("achievement"));
+    if(g.motivation.length < 40) return fail("Please tell us why you want this job (a few sentences).", $("motivation"));
+  }
+  if(n === 4){
+    if(g.requirements.some(r => !r.answer)) return fail("Please answer Yes, Partly or No for each requirement.");
+    if(!g.availability) return fail("Please tell us when you can start.", $("availability"));
+  }
+  if(n === 5){
+    const r = g.referees.filter(x => x.name && phoneOk(x.phone || ""));
+    if(r.length < 2) return fail("Please give two referees with their names and valid phone numbers.");
+    if(!g.declaration || !g.consent) return fail("Please tick both boxes to confirm and agree.");
+  }
+  return true;
+}
+
+$("next").onclick = async () => {
+  if(!validate(step)) return;
+  saveDraft();
+  if(step < steps().length - 1) return show(step + 1);
+  const btn = $("next"); btn.disabled = true; btn.textContent = "Sending…";
+  const data = gather();
+  try{
+    const res = await apiPost(data);
+    if(!res.ok) throw new Error(res.error || "Something went wrong.");
+    try{ localStorage.removeItem(DRAFT); }catch(e){}
+    $("formApp").hidden = true; $("doneApp").hidden = false;
+    $("doneMsg").textContent = "Thank you, " + data.fullName.split(" ")[0] + ". We have received your application and will contact shortlisted candidates for interview." + (data.email ? " A copy of this confirmation has been sent to your email." : "");
+    $("doneRef").textContent = "Application ref: " + res.ref;
+    $("cvOut").innerHTML = renderCV(data);
+    document.title = "CV – " + data.fullName;
+    window.scrollTo(0,0);
+  }catch(e){
+    fail("Could not send: " + e.message + " Your answers are saved – please try again.");
+  }finally{ btn.disabled = false; btn.textContent = "Submit application"; }
+};
+$("back").onclick = () => { saveDraft(); show(Math.max(0, step - 1)); };
+$("f").addEventListener("input", () => { clearTimeout(window._t); window._t = setTimeout(saveDraft, 600); });
+$("noWork").addEventListener("change", e => { $("workList").style.display = $("addWorkBtn").style.display = e.target.checked ? "none" : ""; });
+document.querySelectorAll(".counter").forEach(c => { const t = $(c.dataset.for); const u = () => c.textContent = t.value.length + " characters" + (t.value.length < 120 ? " – a few more sentences make a stronger answer" : " ✓"); t.addEventListener("input", u); u(); });
+
+/* ---------- blank paper form ---------- */
+function paper(){
+  const L = (t, w) => `<div class="ln"${w ? ` style="width:${w}"` : ""}><span>${t}</span><i></i></div>`;
+  const opts = a => `<div class="opts">${a.map(x => `<span>${esc(x)}</span>`).join("")}</div>`;
+  const rows = (n, cols) => Array.from({length:n}, () => `<tr>${cols.map(() => "<td></td>").join("")}</tr>`).join("");
+  const reqs = JOB ? lines(JOB.requirements) : [];
+  const qs = JOB ? lines(JOB.questions) : [];
+  return `<div class="paper">
+    <div class="ph"><div><h1>${esc(CONFIG.COMPANY)}</h1><div class="note">${esc(CONFIG.ADDRESS)}</div></div>
+      <div style="text-align:right"><b style="font-size:16px">JOB APPLICATION FORM</b><div class="note">Office use – Ref: ____________</div></div></div>
+    <p class="note">Please write clearly in CAPITAL letters. Answer every question. Return the completed form to ${esc(CONFIG.ADDRESS)}, or take clear photos of each page and send them on WhatsApp. ${esc(CONFIG.CONTACT)}.</p>
+    <div class="sec"><h2>1. Position</h2>${L("Position applying for:" + (JOB ? " <b>" + esc(JOB.title) + " – " + esc(JOB.location) + "</b>" : ""))}${L("Reference number (if any):", "60%")}</div>
+    <div class="sec"><h2>2. Personal details</h2>${L("Full name:")}<div class="cols">${L("Phone:")}${L("Email:")}${L("Town / address:")}${L("Gender:")}</div>${L("LinkedIn / portfolio (optional):")}</div>
+    <div class="sec"><h2>3. Education (highest first)</h2><table><tr><th style="width:24%">Level (e.g. WASSCE, HND, BSc)</th><th>Course / programme</th><th>Institution</th><th style="width:11%">Year</th><th style="width:16%">Class / grade</th></tr>${rows(4,[1,2,3,4,5])}</table>
+      <div class="q">Professional certificates & licences</div><table><tr><th>Certificate / licence</th><th>Awarded by</th><th style="width:14%">Year</th></tr>${rows(3,[1,2,3])}</table>
+      <div class="q">National Service:</div>${opts(["Completed","Currently serving","Not yet done","Exempted","Not applicable"])}</div>
+    <div class="sec"><h2>4. Work experience (most recent first)</h2><table><tr><th style="width:20%">Job title</th><th style="width:20%">Employer & location</th><th style="width:16%">From – To</th><th>Main duties and achievements</th></tr>${Array.from({length:4},()=>'<tr><td style="height:58px"></td><td></td><td></td><td></td></tr>').join("")}</table>
+      <div class="opts" style="margin-top:6px"><span>I have no work experience yet</span></div></div>
+    <div class="sec"><h2>5. Skills & strengths</h2><div class="q">Describe yourself professionally in 2–3 sentences:</div><div class="box" style="min-height:60px"></div>
+      ${L("Key skills:")}<div class="q">Computer skills:</div>${opts(COMPUTER)}<div class="q">Languages spoken:</div>${opts(LANGS.concat(["Other: ________"]))}</div>
+    <div class="sec"><p class="note"><b>Answer with an example:</b> the Situation, the Task, the Action you took and the Result.</p>
+      <div class="q">a) Tell us about an achievement you are proud of. What did you do, and what was the result?</div><div class="box"></div></div>
+    <div class="sec"><div class="q">b) Describe a time you solved a difficult problem.</div><div class="box"></div></div>
+    <div class="sec"><div class="q">c) Why do you want this job, and what will you bring to ${esc(CONFIG.COMPANY)}?</div><div class="box"></div></div>
+    <div class="sec"><h2>6. Fit for the job</h2>
+      ${reqs.length ? `<table><tr><th>Requirement</th><th style="width:22%">Yes / Partly / No</th><th style="width:34%">How? (brief evidence)</th></tr>${reqs.map(r => `<tr><td>${esc(r)}</td><td></td><td></td></tr>`).join("")}</table>` : ""}
+      ${qs.map(q => `<div class="q">${esc(q)}</div><div class="box" style="min-height:64px"></div>`).join("")}
+      <div class="cols">${L("Expected monthly salary (GH₵):")}${L("Willing to relocate? Yes / No / Maybe")}</div>
+      <div class="q">When can you start?</div>${opts(["Immediately","Within 2 weeks","Within a month","1 – 3 months"])}</div>
+    <div class="sec"><h2>7. Referees (not family members)</h2><table><tr><th>Name</th><th>Position & organisation</th><th style="width:20%">Phone</th><th style="width:20%">How they know you</th></tr>${rows(2,[1,2,3,4])}</table></div>
+    <div class="sec"><h2>8. Declaration & consent</h2>
+      <p class="note">☐ I confirm that the information I have given is true and complete. False information may lead to rejection or dismissal.<br>
+      ☐ I agree that ${esc(CONFIG.COMPANY)} may use my information for recruitment, including contacting my referees if I am shortlisted.</p>
+      <p class="note">Privacy: your details are used only for recruitment, in line with the Data Protection Act, 2012 (Act 843), and kept for up to ${esc(CONFIG.RETENTION)}. You may ask to see, correct or delete them.</p>
+      <div class="cols">${L("Signature / thumbprint:")}${L("Date:")}</div>
+      ${L("If filled by someone else – name, phone & relationship:")}</div>
+  </div>
+  <div class="no-print" style="text-align:center;margin:16px 0 40px"><button class="btn accent" onclick="window.print()">🖨️ Print / save as PDF</button></div>`;
+}
+
+/* ---------- start ---------- */
+(async () => {
+  if(JOB_ID){
+    try{ const r = await apiGet({action:"job", id: JOB_ID}); if(r.ok) JOB = r.job; }catch(e){}
+  }
+  if(BLANK){
+    $("formApp").hidden = true; $("paperApp").hidden = false; $("paperApp").innerHTML = paper();
+    document.title = "Application form" + (JOB ? " – " + JOB.title : "") + " – " + CONFIG.COMPANY;
+    return;
+  }
+  chips("computer", COMPUTER, "computer"); chips("languages", LANGS, "languages");
+  buildJobParts();
+  if(JOB){
+    $("title").textContent = "Application: " + JOB.title;
+    $("coName").textContent = (JOB.company || CONFIG.COMPANY) + " · " + JOB.location;
+    $("motLabel").textContent = `Why do you want to work as ${JOB.title} with ${JOB.company || CONFIG.COMPANY}, and what will you bring?`;
+    $("backJob").href = "job.html?id=" + encodeURIComponent(JOB.id); $("backJob").textContent = "← Job details";
+  }
+  if(!loadDraft()){ addEdu(); addWork(); addRef({},1); addRef({},2); }
+  if(JOB && !$("position").value) $("position").value = JOB.title;
+  if(REF) $("seekerRef").value = REF;
+  $("paperLink").href = "apply.html?blank=1" + (JOB_ID ? "&job=" + encodeURIComponent(JOB_ID) : "");
+  $("paperLink").target = "_blank";
+  $("noWork").dispatchEvent(new Event("change"));
+  show(step);
+})();
+</script>
+</body>
+</html>

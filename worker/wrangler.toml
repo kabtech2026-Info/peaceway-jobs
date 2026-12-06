@@ -1,0 +1,19 @@
+# OPTIONAL – only if you deploy with the wrangler command line instead of the dashboard.
+name = "peaceway-jobs-api"
+main = "worker.js"
+compatibility_date = "2024-11-01"
+
+[vars]
+COMPANY = "Peaceway Limited"
+SITE_URL = "https://kabtech2026-info.github.io/peaceway-jobs"
+CONTACT = "024 000 0000"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "peaceway-jobs-db"
+database_id = "PASTE-YOUR-D1-DATABASE-ID"
+
+[[r2_buckets]]
+binding = "VOICE"
+bucket_name = "peaceway-jobs"
+# Secrets: npx wrangler secret put SESSION_SECRET / ADMIN_SETUP_KEY / ARKESEL_API_KEY

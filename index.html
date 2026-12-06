@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Find Work. Find Workers.</title>
+<meta name="description" content="Job seekers: tell us what you can do and we will call you. Employers: tell us who you want to hire.">
+<!-- Change kabtech2026-info/peaceway-jobs if your GitHub address is different. -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Find work. Find workers.">
+<meta property="og:description" content="Job seekers and employers, connected in minutes. Register free.">
+<meta property="og:image" content="https://kabtech2026-info.github.io/peaceway-jobs/images/og-main.png">
+<meta property="og:url" content="https://kabtech2026-info.github.io/peaceway-jobs/">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root{
+    --brand:#0f5c4a; --brand-dark:#0a4336; --accent:#f2a516; --accent-ink:#3b2a00;
+    --bg:#f5f7f6; --card:#ffffff; --text:#1d2a26; --muted:#5f6f6a; --line:#dde5e2;
+    --ok:#1e7a46; --err:#b3261e; --wa:#25d366;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+  a{color:var(--brand)}
+  img{max-width:100%;display:block}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 18px}
+  h2.sec{font-size:clamp(22px,3.6vw,28px);margin:0 0 4px}
+  .sub{color:var(--muted);margin:0 0 16px}
+
+  /* Hero */
+  header.hero{background:var(--brand);color:var(--brand-ink,#fff);padding:28px 0 0;overflow:hidden}
+  .hero-grid{display:grid;grid-template-columns:1fr;gap:6px;align-items:center}
+  @media(min-width:800px){.hero-grid{grid-template-columns:1.05fr 1fr;gap:20px}}
+  .brand{font-weight:700;letter-spacing:.3px;opacity:.9;font-size:15px}
+  .hero h1{font-size:clamp(30px,6vw,48px);margin:12px 0 10px;line-height:1.12}
+  .hero h1 em{font-style:normal;color:var(--accent)}
+  .hero p{margin:0 0 20px;max-width:520px;opacity:.93;font-size:17px}
+  .cta{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px}
+  .btn{appearance:none;border:0;background:var(--brand);color:var(--brand-ink,#fff);font-weight:700;font-size:15.5px;padding:13px 18px;border-radius:10px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-family:inherit}
+  .btn:hover{background:var(--brand-dark)}
+  .btn:disabled{opacity:.6;cursor:wait}
+  .btn.accent{background:var(--accent);color:var(--accent-ink)}
+  .btn.accent:hover{background:#e09a00}
+  .btn.light{background:#fff;color:var(--brand)}
+  .btn.light:hover{background:#e8f1ee}
+  .btn.ghost{background:transparent;color:var(--brand);border:1.5px solid var(--brand)}
+  .btn.wa{background:var(--wa);color:#063b1c}
+  .btn.wa:hover{background:#1ebe5a}
+  .btn.fb{background:#1877f2;color:#fff}
+  .btn.sm{padding:10px 14px;font-size:14.5px}
+  .btn.block{width:100%}
+  .hero-art{align-self:end}
+  .hero-art img{width:100%;max-width:520px;margin:0 auto}
+  .trust{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;opacity:.9;margin-bottom:18px}
+  .trust span::before{content:"✓ ";color:var(--accent);font-weight:700}
+
+  /* Jobs */
+  section{padding:36px 0 8px}
+  .toolbar{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;gap:10px;flex-wrap:wrap}
+  .toolbar input,.toolbar select{flex:1 1 200px;padding:11px 12px;border:1px solid var(--line);border-radius:8px;font-size:15px;background:#fff;font-family:inherit}
+  .jobs{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;margin-top:14px}
+  .job{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column}
+  .job h3{margin:0 0 6px;font-size:18px}
+  .tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .tag{font-size:12.5px;background:#e8f1ee;color:var(--brand-dark);border-radius:6px;padding:3px 8px}
+  .tag.deadline{background:#fff4dc;color:#7a5200}
+  .job p{margin:0 0 14px;color:var(--muted);font-size:14.5px;flex:1}
+  .empty,.loading{background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:28px;text-align:center;color:var(--muted);grid-column:1/-1}
+
+  /* Two audience cards */
+  .duo{display:grid;grid-template-columns:1fr;gap:16px}
+  @media(min-width:800px){.duo{grid-template-columns:1fr 1fr}}
+  .aud{border-radius:16px;overflow:hidden;display:flex;flex-direction:column;border:1px solid var(--line);background:var(--card)}
+  .aud .art{padding:18px 18px 0}
+  .aud.seek .art{background:var(--brand)}
+  .aud.emp .art{background:#eef4f1}
+  .aud .body{padding:18px 20px 22px;display:flex;flex-direction:column;gap:10px;flex:1}
+  .aud h3{margin:0;font-size:21px}
+  .aud ul{margin:0;padding-left:20px;color:var(--muted);font-size:15px}
+  .aud .btn{margin-top:auto}
+
+  /* Share */
+  .share{display:grid;grid-template-columns:1fr;gap:14px}
+  @media(min-width:800px){.share{grid-template-columns:1fr 1fr}}
+  .scard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
+  .scard img{border-radius:10px;border:1px solid var(--line)}
+  .scard h3{margin:2px 0 0;font-size:17px}
+  .linkbox{display:flex;gap:6px}
+  .linkbox input{flex:1;min-width:0;padding:10px;border:1px solid var(--line);border-radius:8px;font-size:14px;background:#f8faf9;color:var(--muted);font-family:inherit}
+  .sbtns{display:flex;gap:8px;flex-wrap:wrap}
+  .sbtns .btn{flex:1 1 130px}
+
+  footer{color:var(--muted);font-size:13.5px;text-align:center;padding:30px 0 90px}
+  .fab{position:fixed;right:16px;bottom:16px;background:var(--wa);color:#063b1c;border-radius:30px;padding:12px 16px;font-weight:700;text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.2);display:none;align-items:center;gap:8px;z-index:40}
+  .fab svg{width:22px;height:22px}
+
+  /* Modal + forms */
+  .overlay{position:fixed;inset:0;background:rgba(10,25,20,.55);display:none;align-items:flex-end;justify-content:center;z-index:50}
+  .overlay.open{display:flex}
+  @media(min-width:640px){.overlay{align-items:center}}
+  .modal{background:#fff;width:100%;max-width:560px;max-height:94vh;overflow:auto;border-radius:16px 16px 0 0;padding:20px 20px 24px}
+  @media(min-width:640px){.modal{border-radius:16px}}
+  .modal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .modal h2{margin:0;font-size:21px}
+  .modal .for{color:var(--muted);font-size:14px;margin:2px 0 6px}
+  .x{background:none;border:0;font-size:28px;line-height:1;cursor:pointer;color:var(--muted);padding:0 4px}
+  fieldset{border:0;padding:0;margin:0}
+  .group{border:1px solid var(--line);border-radius:12px;padding:4px 14px 14px;margin-top:14px}
+  .group legend{font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--brand);padding:0 6px}
+  .group.helper{background:#fffaf0;border-color:#f3dfae}
+  .group.helper legend{color:#7a5200}
+  label{display:block;font-weight:600;font-size:14px;margin:12px 0 5px}
+  label .opt{font-weight:400;color:var(--muted)}
+  .field{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:8px;font-size:15px;font-family:inherit;background:#fff}
+  .field:focus{outline:2px solid #9fd3c3;border-color:var(--brand)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:440px){.row{grid-template-columns:1fr}}
+  .hint{font-size:13px;color:var(--muted);margin:4px 0 0}
+
+  .who{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .who label{margin:0;border:1.5px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;display:flex;flex-direction:column;gap:3px;font-weight:700}
+  .who label small{font-weight:400;color:var(--muted);font-size:13px}
+  .who input{position:absolute;opacity:0;pointer-events:none}
+  .who label:has(input:checked){border-color:var(--brand);background:var(--brand-soft);box-shadow:inset 0 0 0 1px var(--brand)}
+  .who .ico{font-size:22px}
+
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px}
+  .chips label{margin:0;font-weight:500;font-size:14px;border:1px solid var(--line);border-radius:20px;padding:7px 12px;cursor:pointer;background:#fff;user-select:none}
+  .chips input{position:absolute;opacity:0;pointer-events:none}
+  .chips label:has(input:checked){background:var(--brand);border-color:var(--brand);color:var(--brand-ink,#fff)}
+  .chips label:has(input:focus-visible){outline:2px solid #9fd3c3}
+
+  .check{display:flex;gap:8px;align-items:flex-start;font-weight:400;font-size:14px;margin-top:14px}
+  .check input{margin-top:4px;width:18px;height:18px;flex:none}
+  .msg{border-radius:8px;padding:10px 12px;font-size:14px;margin-top:12px;display:none}
+  .msg.err{display:block;background:#fdecea;color:var(--err)}
+  .done{text-align:center;padding:10px 0}
+  .done .tick{width:62px;height:62px;border-radius:50%;background:#e3f4ea;color:var(--ok);font-size:32px;display:flex;align-items:center;justify-content:center;margin:6px auto 10px}
+  .ref{display:inline-block;background:#f0f4f2;border-radius:6px;padding:5px 12px;font-weight:700;letter-spacing:.5px;margin:6px 0 12px}
+  .hp{position:absolute;left:-9999px}
+
+  .btn.voice{background:#d93025;color:#fff}
+  .btn.voice:hover{background:#b3261e}
+  .vbanner{display:flex;align-items:center;gap:10px;background:#fdecea;color:#7a1c16;border-radius:12px;padding:10px 12px;margin:10px 0 2px;text-decoration:none;font-size:14px}
+  .vbanner > span:nth-child(2){flex:1}
+  .vbanner b{color:#b3261e}
+  .pay{font-size:14px;font-weight:600;color:var(--brand-dark);margin:-4px 0 8px}
+  .jbtns{display:grid;grid-template-columns:1fr 1.3fr;gap:8px}
+  .jbtns .btn{padding:12px 10px}
+  .hl{text-align:left;border:1px solid var(--line);border-radius:12px;padding:14px;margin:4px 0 12px;background:#fbfcfc}
+  .hl-t{font-weight:700;font-size:17px;margin-bottom:6px}
+  .hl-g{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:#33413c}
+  .hl-r{font-size:14px;margin:8px 0}
+  .hl-r ul{margin:4px 0 0;padding-left:18px}
+  .hl a{font-size:14px;font-weight:600}
+  .nx{text-align:left;font-size:14px;background:var(--brand-soft);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+  .nx ol{margin:6px 0 0;padding-left:20px}
+  .nx li{margin:3px 0}
+  form:not(.helping) .s-help, form.helping .s-self{display:none}
+  form:not(.helping) .helper{display:none}
+</style>
+<script src="assets/theme.js"></script>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="brand" id="siteName">Job Connect</div>
+      <h1>Find work.<br><em>Find workers.</em></h1>
+      <p>Job seekers: tell us what you can do, and we will call you when a suitable job comes up. Employers: tell us who you need, and we will connect you with people ready to work.</p>
+      <div class="cta">
+        <button class="btn accent" onclick="openSeeker()">🙋 I'm looking for work</button>
+        <button class="btn light" onclick="openEmployer()">🏢 I want to hire</button>
+        <a class="btn voice" href="voice.html">🎤 Send a voice note</a>
+      </div>
+      <div class="trust"><span>Free to register</span><span>Takes 2 minutes</span><span>Friends can fill for you</span><span>Can't read? Send a voice note</span></div>
+    </div>
+    <div class="hero-art"><img src="images/seekers.svg" alt="Job seekers ready to work: a tailor, a builder and a caterer" width="600" height="380"></div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section id="jobs-section">
+    <h2 class="sec">Current openings</h2>
+    <p class="sub">Tap <b>I'm interested</b> on any job that suits you.</p>
+    <div class="toolbar">
+      <input type="search" id="search" placeholder="Search jobs, e.g. driver, teacher, sales…" aria-label="Search jobs">
+      <select id="locFilter" aria-label="Filter by location"><option value="">All locations</option></select>
+    </div>
+    <div class="jobs" id="jobs" aria-live="polite"><div class="loading">Loading job openings…</div></div>
+  </section>
+
+  <section>
+    <div class="duo">
+      <div class="aud seek">
+        <div class="art"><img src="images/seekers.svg" alt="" width="600" height="380" loading="lazy"></div>
+        <div class="body">
+          <h3>No suitable job yet? Tell us what you can do.</h3>
+          <ul>
+            <li>Choose your skills: driving, sewing, building, sales and more</li>
+            <li>We keep your details and call you when a job comes up</li>
+            <li>Can't read or write? A friend or family member can fill it for you</li>
+          </ul>
+          <button class="btn" onclick="openSeeker()">Register my skills</button>
+        </div>
+      </div>
+      <div class="aud emp" id="employers">
+        <div class="art"><img src="images/employers.svg" alt="An employer shaking hands with a new worker in front of a shop with a We're Hiring sign" width="600" height="380" loading="lazy"></div>
+        <div class="body">
+          <h3>Employers: need workers?</h3>
+          <ul>
+            <li>Tell us the kind of worker you need and how many</li>
+            <li>We match you with job seekers who have the skills</li>
+            <li>Shops, farms, schools, construction, homes and more</li>
+          </ul>
+          <button class="btn accent" onclick="openEmployer()">I want to hire</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="share">
+    <h2 class="sec">Share and help someone find work</h2>
+    <p class="sub">Send these links on WhatsApp, Facebook or any group. Each one opens the right form straight away.</p>
+    <div class="share">
+      <div class="scard" style="grid-column:1/-1;border-color:#9be3b6">
+        <img src="images/og-voice.png" alt="Preview: Can't read or write? Talk to us" loading="lazy" style="max-width:620px;width:100%;margin:0 auto">
+        <h3>🎤 Voice note link – for people who can't read or write</h3>
+        <div class="linkbox"><input readonly id="voiceLink"><button class="btn ghost sm" onclick="copyLink('voiceLink',this)">Copy</button></div>
+        <div class="sbtns">
+          <a class="btn wa sm" id="waVoice" target="_blank" rel="noopener">WhatsApp</a>
+          <a class="btn fb sm" id="fbVoice" target="_blank" rel="noopener">Facebook</a>
+        </div>
+      </div>
+      <div class="scard">
+        <img src="images/og-seekers.png" alt="Preview: Looking for work? Register free" loading="lazy">
+        <h3>Link for job seekers</h3>
+        <div class="linkbox"><input readonly id="seekLink"><button class="btn ghost sm" onclick="copyLink('seekLink',this)">Copy</button></div>
+        <div class="sbtns">
+          <a class="btn wa sm" id="waSeek" target="_blank" rel="noopener">WhatsApp</a>
+          <a class="btn fb sm" id="fbSeek" target="_blank" rel="noopener">Facebook</a>
+        </div>
+      </div>
+      <div class="scard">
+        <img src="images/og-employers.png" alt="Preview: Need workers? Hire workers" loading="lazy">
+        <h3>Link for employers</h3>
+        <div class="linkbox"><input readonly id="empLink"><button class="btn ghost sm" onclick="copyLink('empLink',this)">Copy</button></div>
+        <div class="sbtns">
+          <a class="btn wa sm" id="waEmp" target="_blank" rel="noopener">WhatsApp</a>
+          <a class="btn fb sm" id="fbEmp" target="_blank" rel="noopener">Facebook</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div id="contactLine"></div>
+  <div>Details are used only to connect job seekers with employers.</div>
+</footer>
+
+<a class="fab" id="fab" target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp">
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3a.5.5 0 0 0 0-.5l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.5-.3z"/></svg>
+  Chat with us
+</a>
+
+<!-- ============ FORMS ============ -->
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal">
+
+    <!-- Job seeker -->
+    <div id="seekerView" hidden>
+      <div class="modal-head">
+        <h2 id="modalTitle">Register as a job seeker</h2>
+        <button class="x" onclick="closeForm()" aria-label="Close">&times;</button>
+      </div>
+      <div class="for">Interested in: <b id="jobLabel"></b></div>
+
+      <a class="vbanner" id="seekVoiceLink" href="voice.html">🎤 <span><b>Can't read or write?</b> Send a voice note instead – no typing needed.</span><span>→</span></a>
+      <form id="seekerForm" novalidate>
+        <input type="hidden" name="job" id="jobField">
+        <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+        <div class="who" role="radiogroup" aria-label="Who is filling this form?">
+          <label><input type="radio" name="filledBy" value="Self" checked><span class="ico">🙋</span>For myself<small>I am the job seeker</small></label>
+          <label><input type="radio" name="filledBy" value="Helper"><span class="ico">🤝</span>For someone else<small>A friend or family member</small></label>
+        </div>
+
+        <fieldset class="group helper">
+          <legend>Your details (the helper)</legend>
+          <div class="row">
+            <div><label for="helperName">Your name</label><input class="field" id="helperName" name="helperName" placeholder="e.g. Kofi Asante"></div>
+            <div><label for="helperPhone">Your phone</label><input class="field" id="helperPhone" name="helperPhone" type="tel" inputmode="tel" placeholder="024 123 4567"></div>
+          </div>
+          <label for="relationship">How do you know the job seeker?</label>
+          <select class="field" id="relationship" name="relationship">
+            <option value="">Select…</option><option>Family member</option><option>Friend</option><option>Neighbour</option><option>Church / mosque member</option><option>Other</option>
+          </select>
+          <p class="hint">We may call you to reach the job seeker, so please make sure they know about this.</p>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend><span class="s-self">Your details</span><span class="s-help">Job seeker's details</span></legend>
+          <label for="fullName"><span class="s-self">Full name</span><span class="s-help">Job seeker's full name</span></label>
+          <input class="field" id="fullName" name="fullName" autocomplete="name" placeholder="e.g. Ama Mensah">
+          <div class="row">
+            <div>
+              <label for="phone"><span class="s-self">Phone number</span><span class="s-help">Their phone <span class="opt">(if any)</span></span></label>
+              <input class="field" id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="024 123 4567">
+            </div>
+            <div>
+              <label for="whatsapp">WhatsApp <span class="opt">(if different)</span></label>
+              <input class="field" id="whatsapp" name="whatsapp" type="tel" inputmode="tel" placeholder="Optional">
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label for="gender">Gender</label>
+              <select class="field" id="gender" name="gender"><option value="">Select…</option><option>Male</option><option>Female</option></select>
+            </div>
+            <div>
+              <label for="town">Town / Location</label>
+              <input class="field" id="town" name="town" placeholder="e.g. Agogo">
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend><span class="s-self">What can you do?</span><span class="s-help">What can they do?</span></legend>
+          <label style="margin-top:8px">Choose all that apply</label>
+          <div class="chips" id="seekSkills"></div>
+          <label for="otherSkills">Work not in the list, or more details <span class="opt">(optional)</span></label>
+          <textarea class="field" id="otherSkills" name="otherSkills" rows="2" maxlength="400" placeholder="e.g. I can drive trucks, I have a sewing machine, I can bake bread…"></textarea>
+          <div class="row">
+            <div>
+              <label for="literacy"><span class="s-self">Can you read and write?</span><span class="s-help">Can they read and write?</span></label>
+              <select class="field" id="literacy" name="literacy"><option value="">Select…</option><option>Yes</option><option>A little</option><option>No</option></select>
+            </div>
+            <div>
+              <label for="education">Highest education</label>
+              <select class="field" id="education" name="education">
+                <option value="">Select…</option><option>No formal education</option><option>Primary</option><option>JHS / BECE</option><option>SHS / WASSCE</option><option>Technical / Vocational</option><option>Diploma / HND</option><option>Degree or higher</option>
+              </select>
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label for="experience">Work experience</label>
+              <select class="field" id="experience" name="experience">
+                <option value="">Select…</option><option>None</option><option>Less than 1 year</option><option>1 – 2 years</option><option>3 – 5 years</option><option>More than 5 years</option>
+              </select>
+            </div>
+            <div>
+              <label for="availability">Can start</label>
+              <select class="field" id="availability" name="availability">
+                <option value="">Select…</option><option>Immediately</option><option>Within 2 weeks</option><option>Within a month</option><option>Later</option>
+              </select>
+            </div>
+          </div>
+          <label>Type of work wanted</label>
+          <div class="chips" id="arrangement"></div>
+          <label for="note">Anything else? <span class="opt">(optional)</span></label>
+          <textarea class="field" id="note" name="note" rows="2" maxlength="400" placeholder="Languages spoken, certificates, preferred area…"></textarea>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend>🎤 Voice note <span class="opt" style="text-transform:none;letter-spacing:0">(optional)</span></legend>
+          <p class="hint" style="margin-top:8px">Prefer to talk? Record a short message in any language about the work <span class="s-self">you</span><span class="s-help">they</span> can do.</p>
+          <div id="seekRec"></div>
+        </fieldset>
+
+        <label class="check s-self"><input type="checkbox" id="consentSelf"> I agree to be contacted by phone or WhatsApp about job opportunities.</label>
+        <label class="check s-help"><input type="checkbox" id="consentHelp"> The job seeker knows about this and agreed that I can share their details, and that you can contact them (or me) about jobs.</label>
+
+        <div class="msg" id="seekerMsg"></div>
+        <button class="btn block" type="submit" style="margin-top:16px">Send details</button>
+      </form>
+    </div>
+
+    <!-- Employer -->
+    <div id="employerView" hidden>
+      <div class="modal-head">
+        <h2>Hire workers</h2>
+        <button class="x" onclick="closeForm()" aria-label="Close">&times;</button>
+      </div>
+      <div class="for">Tell us who you need. We will contact you with suitable people.</div>
+
+      <a class="vbanner" href="voice.html?who=employer">🎤 <span><b>Prefer to talk?</b> Send a voice note instead of typing.</span><span>→</span></a>
+      <form id="employerForm" novalidate>
+        <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+        <fieldset class="group">
+          <legend>About you</legend>
+          <label for="business">Business / employer name</label>
+          <input class="field" id="business" name="business" placeholder="e.g. Grace Enterprise, or your own name for a home">
+          <div class="row">
+            <div><label for="contactPerson">Contact person</label><input class="field" id="contactPerson" name="contactPerson" autocomplete="name"></div>
+            <div>
+              <label for="businessType">Type of business <span class="opt">(optional)</span></label>
+              <select class="field" id="businessType" name="businessType">
+                <option value="">Select…</option><option>Shop / Trading</option><option>Restaurant / Food</option><option>Construction</option><option>Farm</option><option>School</option><option>Transport</option><option>Factory / Workshop</option><option>Household</option><option>Office / Services</option><option>Other</option>
+              </select>
+            </div>
+          </div>
+          <div class="row">
+            <div><label for="empPhone">Phone number</label><input class="field" id="empPhone" name="phone" type="tel" inputmode="tel" placeholder="024 123 4567"></div>
+            <div><label for="empWhatsapp">WhatsApp <span class="opt">(if different)</span></label><input class="field" id="empWhatsapp" name="whatsapp" type="tel" inputmode="tel" placeholder="Optional"></div>
+          </div>
+          <label for="empLocation">Town / Location of the work</label>
+          <input class="field" id="empLocation" name="location" placeholder="e.g. Agogo">
+        </fieldset>
+
+        <fieldset class="group">
+          <legend>Workers you need</legend>
+          <label style="margin-top:8px">Type of worker (choose all that apply)</label>
+          <div class="chips" id="empSkills"></div>
+          <div class="row">
+            <div><label for="numWorkers">How many workers?</label><input class="field" id="numWorkers" name="numWorkers" type="number" min="1" max="500" value="1"></div>
+            <div>
+              <label for="jobType">Job type</label>
+              <select class="field" id="jobType" name="jobType"></select>
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label for="whenNeeded">When do you need them?</label>
+              <select class="field" id="whenNeeded" name="whenNeeded"><option value="">Select…</option><option>Immediately</option><option>Within 2 weeks</option><option>Within a month</option><option>Later</option></select>
+            </div>
+            <div><label for="pay">Pay offered <span class="opt">(optional)</span></label><input class="field" id="pay" name="pay" placeholder="e.g. GH₵ 800 / month"></div>
+          </div>
+          <label for="details">Job details / requirements <span class="opt">(optional)</span></label>
+          <textarea class="field" id="details" name="details" rows="3" maxlength="600" placeholder="Duties, working hours, qualifications needed…"></textarea>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend>🎤 Voice note <span class="opt" style="text-transform:none;letter-spacing:0">(optional)</span></legend>
+          <p class="hint" style="margin-top:8px">Easier to explain by talking? Record the details of the workers you need.</p>
+          <div id="empRec"></div>
+        </fieldset>
+
+        <label class="check"><input type="checkbox" id="consentEmp"> I agree to be contacted about this request.</label>
+        <div class="msg" id="employerMsg"></div>
+        <button class="btn accent block" type="submit" style="margin-top:16px">Send request</button>
+      </form>
+    </div>
+
+    <!-- Done -->
+    <div id="doneView" class="done" hidden>
+      <div class="tick">✓</div>
+      <h2>Thank you!</h2>
+      <p id="doneText"></p>
+      <div class="ref" id="refNo"></div>
+      <p style="color:var(--muted);font-size:14px">Keep this reference number in case you call us.</p>
+      <div id="nextBox"></div>
+      <div class="sbtns" style="margin-bottom:10px">
+        <a class="btn wa" id="doneShare" target="_blank" rel="noopener">Share with friends on WhatsApp</a>
+      </div>
+      <button class="btn ghost block" onclick="closeForm()">Done</button>
+    </div>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="assets/voice.js"></script>
+<script src="assets/work.js"></script>
+<script>
+/* Settings now live in config.js (one file for every page). */
+const SHARE_TEXT = {
+  seeker: "🔎 Looking for work? Tell us what you can do and we will call you when a job comes up. Free and takes 2 minutes. You can also fill it for a friend or family member who can't read or write. 👉 ",
+  voice: "🎤 Can't read or write? No problem! Just tap the microphone and talk: tell us your name, your town and the work you can do. We will call you. Free. 👉 ",
+  employer: "🏢 Need workers? Tell us who you want to hire and we will connect you with ready job seekers. Free. 👉 "
+};
+
+const $ = id => document.getElementById(id);
+let JOBS = [];
+
+/* ---------- Setup ---------- */
+document.title = CONFIG.SITE_NAME + " – Find work. Find workers.";
+$("siteName").textContent = CONFIG.SITE_NAME;
+$("contactLine").textContent = CONFIG.CONTACT;
+
+function chips(container, name){
+  $(container).innerHTML = SKILLS.map(s => `<label><input type="checkbox" name="${name}" value="${esc(s)}">${SKILL_ICONS[s] || ""} ${esc(s)}</label>`).join("");
+}
+buildWorkPicker($("seekSkills"), "skills");
+buildWorkPicker($("empSkills"), "workers");
+$("arrangement").innerHTML = ARRANGEMENTS.map((a,i) => `<label><input type="radio" name="arrangement" value="${esc(a)}" ${i===2?"checked":""}>${["📅","☀️","🔄"][i]} ${esc(a)}</label>`).join("");
+$("jobType").innerHTML = '<option value="">Select…</option>' + JOB_TYPES.map(t => `<option>${esc(t)}</option>`).join("");
+const seekRec = new VoiceRecorder($("seekRec"), {max: CONFIG.MAX_VOICE_SECONDS || 180});
+const empRec = new VoiceRecorder($("empRec"), {max: CONFIG.MAX_VOICE_SECONDS || 180});
+
+const base = (CONFIG.SITE_URL && !CONFIG.SITE_URL.includes("YOUR-ACCOUNT"))
+  ? CONFIG.SITE_URL.replace(/\/$/,"")
+  : location.href.split(/[?#]/)[0].replace(/\/index\.html$/,"").replace(/\/$/,"");
+const LINKS = { seeker: base + "/seekers/", employer: base + "/employers/" };
+const wa = t => "https://wa.me/?text=" + encodeURIComponent(t);
+const fb = u => "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(u);
+
+$("seekLink").value = LINKS.seeker;  $("empLink").value = LINKS.employer;
+$("waSeek").href = wa(SHARE_TEXT.seeker + LINKS.seeker);  $("fbSeek").href = fb(LINKS.seeker);
+LINKS.voice = base + "/voice/";
+$("voiceLink").value = LINKS.voice; $("waVoice").href = wa(SHARE_TEXT.voice + LINKS.voice); $("fbVoice").href = fb(LINKS.voice);
+$("waEmp").href = wa(SHARE_TEXT.employer + LINKS.employer); $("fbEmp").href = fb(LINKS.employer);
+
+if(CONFIG.WHATSAPP_NUMBER){
+  $("fab").href = "https://wa.me/" + CONFIG.WHATSAPP_NUMBER.replace(/\D/g,"") + "?text=" + encodeURIComponent("Hello, I'm contacting you about jobs.");
+  $("fab").style.display = "inline-flex";
+}
+
+function copyLink(id, btn){
+  const v = $(id).value;
+  (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).catch(() => { $(id).select(); document.execCommand("copy"); })
+    .finally(() => { btn.textContent = "Copied ✓"; setTimeout(() => btn.textContent = "Copy", 1800); });
+}
+
+/* ---------- Jobs ---------- */
+async function loadJobs(){
+  try{
+    JOBS = (await apiGet({action:"jobs"})).jobs || [];
+  }catch(e){
+    $("jobs").innerHTML = '<div class="empty">Could not load jobs right now. Please refresh, or tap "Register my skills" below.</div>';
+    return;
+  }
+  render();
+  const wantJob = new URLSearchParams(location.search).get("job");
+  if(wantJob){ const j = JOBS.find(x => String(x.id) === wantJob); if(j) openSeeker(j.title + (j.location ? " – " + j.location : ""), j.id); }
+}
+
+function render(){
+  const sel = $("locFilter"), cur = sel.value;
+  const locs = [...new Set(JOBS.map(j => j.location).filter(Boolean))].sort();
+  sel.innerHTML = '<option value="">All locations</option>' + locs.map(l => `<option ${l===cur?"selected":""}>${esc(l)}</option>`).join("");
+  const q = $("search").value.trim().toLowerCase();
+  const list = JOBS.filter(j => (!sel.value || j.location === sel.value) &&
+    (!q || (j.title+" "+j.description+" "+j.location).toLowerCase().includes(q)));
+
+  if(!JOBS.length){ $("jobs").innerHTML = '<div class="empty">No openings at the moment. Register your skills below and we will call you when one comes up.</div>'; return; }
+  if(!list.length){ $("jobs").innerHTML = '<div class="empty">No jobs match your search.</div>'; return; }
+  $("jobs").innerHTML = list.map(j => `
+    <article class="job">
+      <h3>${esc(j.title)}</h3>
+      <div class="tags">
+        ${j.workType ? `<span class="tag">${SKILL_ICONS[j.workType] || "🛠️"} ${esc(j.workType)}</span>` : ""}
+        ${j.location ? `<span class="tag">📍 ${esc(j.location)}</span>` : ""}
+        ${j.positions > 1 ? `<span class="tag">👥 ${esc(j.positions)} needed</span>` : ""}
+        ${j.type ? `<span class="tag">${esc(j.type)}</span>` : ""}
+        ${j.deadline ? `<span class="tag deadline">Closes ${esc(j.deadline)}</span>` : ""}
+      </div>
+      ${j.salary ? `<div class="pay">💰 ${esc(j.salary)}</div>` : ""}
+      <p>${esc(j.description)}</p>
+      <div class="jbtns">
+        <a class="btn ghost" href="job.html?id=${encodeURIComponent(j.id)}">View details</a>
+        <button class="btn" data-jobid="${esc(j.id)}" data-job="${esc(j.title + (j.location ? " – " + j.location : ""))}">I'm interested</button>
+      </div>
+    </article>`).join("");
+}
+$("jobs").addEventListener("click", e => { const b = e.target.closest("button[data-job]"); if(b) openSeeker(b.dataset.job, b.dataset.jobid); });
+$("search").addEventListener("input", render);
+$("locFilter").addEventListener("change", render);
+
+/* ---------- Modal ---------- */
+function show(view){
+  ["seekerView","employerView","doneView"].forEach(v => $(v).hidden = (v !== view));
+  $("overlay").classList.add("open");
+  $("overlay").querySelector(".modal").scrollTop = 0;
+}
+let CUR_JOB_ID = "";
+function openSeeker(job, jobId){
+  const f = $("seekerForm"); f.reset(); f.classList.remove("helping"); $("seekerMsg").className = "msg";
+  const j = job || "General – based on my skills";
+  CUR_JOB_ID = jobId || "";
+  $("jobField").value = j; $("jobLabel").textContent = j;
+  seekRec.reset(); $("seekSkills").reset(); $("seekVoiceLink").href = "voice.html" + (CUR_JOB_ID ? "?job=" + encodeURIComponent(CUR_JOB_ID) : "");
+  show("seekerView");
+}
+function openEmployer(){
+  $("employerForm").reset(); $("employerMsg").className = "msg"; empRec.reset(); $("empSkills").reset();
+  show("employerView");
+}
+function closeForm(){
+  $("overlay").classList.remove("open");
+  if(location.search) history.replaceState(null, "", location.pathname);
+}
+$("overlay").addEventListener("click", e => { if(e.target.id === "overlay") closeForm(); });
+document.addEventListener("keydown", e => { if(e.key === "Escape") closeForm(); });
+
+$("seekerForm").addEventListener("change", e => {
+  if(e.target.name === "filledBy") $("seekerForm").classList.toggle("helping", e.target.value === "Helper");
+});
+
+/* ---------- Validation helpers ---------- */
+const digits = p => String(p||"").replace(/\D/g,"");
+const validPhone = p => /^0\d{9}$/.test(digits(p)) || /^233\d{9}$/.test(digits(p));
+const clean = p => String(p||"").replace(/[^\d+]/g,"");
+function err(box, text, focusId){ const m = $(box); m.textContent = text; m.className = "msg err"; m.scrollIntoView({block:"nearest"}); if(focusId) $(focusId).focus(); return false; }
+function need(box, ids){
+  for(const id of ids){ if(!String($(id).value).trim()) return err(box, "Please fill in all the required fields.", id); }
+  return true;
+}
+
+async function send(payload){ return apiPost(payload); }
+
+async function submitWith(form, box, payload, shareKey){
+  const btn = form.querySelector('button[type="submit"]'), label = btn.textContent;
+  btn.disabled = true; btn.textContent = "Sending…";
+  try{
+    const rec = shareKey === "seeker" ? seekRec : empRec;
+    if(rec.has()) payload.audio = await rec.get();
+    const res = await send(payload);
+    if(!res.ok) throw new Error(res.error || "Something went wrong.");
+    $("refNo").textContent = "Ref: " + res.ref;
+    $("doneText").textContent = res.message;
+    renderNext(res, shareKey);
+    $("doneShare").href = wa(SHARE_TEXT[shareKey] + LINKS[shareKey]);
+    $("doneShare").textContent = shareKey === "seeker" ? "Share with friends looking for work" : "Share with other employers";
+    show("doneView");
+  }catch(e){
+    err(box, "Could not send: " + e.message + " Please check your internet and try again.");
+  }finally{ btn.disabled = false; btn.textContent = label; }
+}
+
+/* ---------- After submitting: job highlights + next steps ---------- */
+function renderNext(res, kind){
+  const box = $("nextBox");
+  if(kind !== "seeker"){ box.innerHTML = ""; return; }
+  const j = res.job;
+  const steps = [];
+  if(res.applyUrl) steps.push("<b>Complete the application form</b> – about 15 minutes. It also builds a CV you can download.");
+  steps.push(j && j.closing ? `We review all interests after the closing date (<b>${esc(j.closing)}</b>).` : "We review your details and match you to suitable jobs.");
+  steps.push("If you are shortlisted, we call or WhatsApp you for a short interview.");
+  steps.push("Successful people get an offer and a start date.");
+  box.innerHTML = `
+    ${j ? `<div class="hl"><div class="hl-t">${esc(j.title)}</div>
+      <div class="hl-g">
+        <span>📍 ${esc(j.location)}</span>${j.type ? `<span>🕒 ${esc(j.type)}</span>` : ""}
+        ${j.salary ? `<span>💰 ${esc(j.salary)}</span>` : ""}<span>📅 ${esc(j.closing || "Open until filled")}</span>
+      </div>
+      ${lines(j.requirements).length ? `<div class="hl-r"><b>Requirements:</b><ul>${lines(j.requirements).map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+      <a href="job.html?id=${encodeURIComponent(j.id)}">See full job details →</a></div>` : ""}
+    <div class="nx"><b>What happens next</b><ol>${steps.map(x => `<li>${x}</li>`).join("")}</ol></div>
+    ${res.applyUrl ? `<a class="btn accent block" href="${esc(res.applyUrl)}" style="margin-bottom:10px">📝 Complete my application now</a>` : ""}`;
+}
+
+/* ---------- Seeker submit ---------- */
+$("seekerForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const f = e.target, fd = new FormData(f), box = "seekerMsg";
+  if(fd.get("website")) return;
+  const helping = fd.get("filledBy") === "Helper";
+  const skills = fd.getAll("skills");
+
+  if(helping){
+    if(!need(box, ["helperName","helperPhone","relationship"])) return;
+    if(!validPhone(fd.get("helperPhone"))) return err(box, "Please enter a valid phone number for yourself, e.g. 024 123 4567.", "helperPhone");
+  }
+  if(!need(box, helping ? ["fullName","gender","town"] : ["fullName","phone","gender","town"])) return;
+  if(fd.get("phone") && !validPhone(fd.get("phone"))) return err(box, "Please check the phone number, e.g. 024 123 4567.", "phone");
+  if(fd.get("whatsapp") && !validPhone(fd.get("whatsapp"))) return err(box, "Please check the WhatsApp number.", "whatsapp");
+  if(!skills.length && !fd.get("otherSkills").trim()) return err(box, helping ? "Please choose at least one thing they can do." : "Please choose at least one thing you can do.");
+  if(!need(box, ["literacy","education","experience","availability"])) return;
+  if(!$(helping ? "consentHelp" : "consentSelf").checked) return err(box, "Please tick the agreement box.");
+
+  submitWith(f, box, {
+    formType:"seeker", job: fd.get("job"), jobId: CUR_JOB_ID, filledBy: helping ? "Helper" : "Self",
+    helperName: helping ? fd.get("helperName").trim() : "", helperPhone: helping ? clean(fd.get("helperPhone")) : "",
+    relationship: helping ? fd.get("relationship") : "",
+    fullName: fd.get("fullName").trim(), phone: clean(fd.get("phone")), whatsapp: clean(fd.get("whatsapp")),
+    gender: fd.get("gender"), town: fd.get("town").trim(), skills: skills.join(", "), otherSkills: fd.get("otherSkills").trim(),
+    literacy: fd.get("literacy"), education: fd.get("education"), experience: fd.get("experience"),
+    availability: fd.get("availability"), arrangement: fd.get("arrangement") || "", note: fd.get("note").trim()
+  }, "seeker");
+});
+
+/* ---------- Employer submit ---------- */
+$("employerForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const f = e.target, fd = new FormData(f), box = "employerMsg";
+  if(fd.get("website")) return;
+  if(!need(box, ["business","contactPerson","empPhone","empLocation"])) return;
+  if(!validPhone(fd.get("phone"))) return err(box, "Please enter a valid phone number, e.g. 024 123 4567.", "empPhone");
+  if(fd.get("whatsapp") && !validPhone(fd.get("whatsapp"))) return err(box, "Please check the WhatsApp number.", "empWhatsapp");
+  const workers = fd.getAll("workers");
+  if(!workers.length && !fd.get("details").trim()) return err(box, "Please choose the type of worker you need.");
+  if(!need(box, ["numWorkers","jobType","whenNeeded"])) return;
+  if(!$("consentEmp").checked) return err(box, "Please tick the agreement box.");
+
+  submitWith(f, box, {
+    formType:"employer", business: fd.get("business").trim(), contactPerson: fd.get("contactPerson").trim(),
+    businessType: fd.get("businessType"), phone: clean(fd.get("phone")), whatsapp: clean(fd.get("whatsapp")),
+    location: fd.get("location").trim(), workers: workers.join(", "), numWorkers: fd.get("numWorkers"),
+    jobType: fd.get("jobType"), whenNeeded: fd.get("whenNeeded"), pay: fd.get("pay").trim(), details: fd.get("details").trim()
+  }, "employer");
+});
+
+/* ---------- Open the right form from a shared link ---------- */
+const want = (new URLSearchParams(location.search).get("for") || location.hash.slice(1)).toLowerCase();
+if(want === "seeker" || want === "seekers") openSeeker();
+else if(want === "employer" || want === "employers") openEmployer();
+
+loadJobs();
+</script>
+</body>
+</html>

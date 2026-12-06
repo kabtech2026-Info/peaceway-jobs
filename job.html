@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Job details</title>
+<meta property="og:title" content="Job opening – see details and apply">
+<meta property="og:image" content="https://kabtech2026-info.github.io/peaceway-jobs/images/og-seekers.png">
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  .hero{background:var(--brand);color:var(--brand-ink,#fff);padding:26px 0 30px}
+  .hero h1{margin:6px 0 10px;font-size:clamp(26px,5vw,36px)}
+  .hero .co{opacity:.85;font-weight:600}
+  .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:14px}
+  .fact{background:rgba(255,255,255,.1);border-radius:10px;padding:10px 12px}
+  .fact small{display:block;opacity:.75;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+  .fact b{font-size:15px}
+  .fact a{color:#fff}
+  .grid{display:grid;grid-template-columns:1fr;gap:16px;margin:20px auto 40px}
+  @media(min-width:820px){.grid{grid-template-columns:1.6fr 1fr}}
+  .card h2{font-size:18px;margin:0 0 8px}
+  .card + .card{margin-top:16px}
+  .card ul{margin:0;padding-left:20px}
+  .card li{margin:4px 0}
+  .steps{list-style:none;padding:0;margin:0;counter-reset:s}
+  .steps li{position:relative;padding:0 0 16px 40px;counter-increment:s}
+  .steps li::before{content:counter(s);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--brand-soft);color:var(--brand);font-weight:700;display:flex;align-items:center;justify-content:center;font-size:14px}
+  .steps li:not(:last-child)::after{content:"";position:absolute;left:13px;top:30px;bottom:2px;width:2px;background:var(--line)}
+  .steps b{display:block}
+  .side .card{position:sticky;top:14px}
+  .closed{background:var(--err-soft);color:var(--err);border-radius:10px;padding:12px 14px;font-weight:600;margin-top:14px}
+</style>
+<script src="assets/theme.js"></script>
+</head>
+<body>
+<div class="topbar"><div class="wrap"><a href="index.html" id="siteName">Jobs</a><a class="small" href="index.html#jobs-section">← All jobs</a></div></div>
+
+<div id="app"><div class="wrap" style="padding:40px 18px" class="muted">Loading job…</div></div>
+
+<script src="config.js"></script>
+<script>
+document.getElementById("siteName").textContent = CONFIG.SITE_NAME;
+const id = new URLSearchParams(location.search).get("id") || "";
+
+function list(t){ const l = lines(t); return l.length ? "<ul>" + l.map(x => `<li>${esc(x)}</li>`).join("") + "</ul>" : ""; }
+
+(async () => {
+  let res;
+  try{ res = await apiGet({action:"job", id}); }catch(e){ res = {ok:false, error:"Could not load. Check your internet."}; }
+  const app = document.getElementById("app");
+  if(!res.ok){ app.innerHTML = `<div class="wrap" style="padding:40px 18px"><div class="card"><h2>Job not found</h2><p class="muted">${esc(res.error||"")}</p><a class="btn" href="index.html">See all jobs</a></div></div>`; return; }
+  const j = res.job, open = j.open !== false;
+  document.title = j.title + " – " + (j.company || CONFIG.COMPANY);
+  const map = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent((j.location||"") + ", Ghana");
+  const interest = "index.html?job=" + encodeURIComponent(j.id);
+  const apply = "apply.html?job=" + encodeURIComponent(j.id);
+  const share = "https://wa.me/?text=" + encodeURIComponent(`📢 Job opening: ${j.title} at ${j.company||CONFIG.COMPANY}, ${j.location}. ${j.salary ? "Pay: " + j.salary + ". " : ""}See details and apply 👉 ${siteBase()}/job.html?id=${j.id}`);
+
+  const steps = [
+    ["Express your interest", "Tap “I'm interested” and fill in a few details (2 minutes). You get a reference number straight away."],
+    j.appForm ? ["Complete the application form", "Answer questions about your education, experience and skills (about 15 minutes). The form builds a CV for you."] : null,
+    ["Review & shortlisting", j.closing ? `We review all applications after the closing date (${esc(j.closing)}).` : "We review applications as they come in."],
+    ["Interview", "Shortlisted candidates are invited by phone or WhatsApp for a short interview. Bring your Ghana Card and certificates."],
+    ["Offer & start", "Successful candidates receive an offer and agree a start date."]
+  ].filter(Boolean);
+
+  app.innerHTML = `
+  <div class="hero"><div class="wrap">
+    <div class="co">${esc(j.company || CONFIG.COMPANY)}</div>
+    <h1>${esc(j.title)}</h1>
+    <div class="facts">
+      <div class="fact"><small>Location</small><b>📍 <a href="${map}" target="_blank" rel="noopener">${esc(j.location)}</a></b></div>
+      ${j.type ? `<div class="fact"><small>Job type</small><b>${esc(j.type)}</b></div>` : ""}
+      ${j.workType ? `<div class="fact"><small>Work</small><b>${SKILL_ICONS[j.workType] || "🛠️"} ${esc(j.workType)}</b></div>` : ""}
+      ${j.positions ? `<div class="fact"><small>People needed</small><b>👥 ${esc(j.positions)}</b></div>` : ""}
+      ${j.salary ? `<div class="fact"><small>Pay</small><b>${esc(j.salary)}</b></div>` : ""}
+      <div class="fact"><small>Closing date</small><b>${esc(j.closing || "Open until filled")}</b></div>
+      ${j.minEducation ? `<div class="fact"><small>Minimum education</small><b>${esc(j.minEducation)}</b></div>` : ""}
+    </div>
+    ${open ? "" : `<div class="closed">This job is now closed. You can still register your skills for future openings.</div>`}
+  </div></div>
+
+  <div class="wrap grid">
+    <div>
+      <div class="card"><h2>About the job</h2><p style="margin:0">${esc(j.description)}</p></div>
+      ${lines(j.responsibilities).length ? `<div class="card"><h2>What you will do</h2>${list(j.responsibilities)}</div>` : ""}
+      ${lines(j.requirements).length ? `<div class="card"><h2>Requirements</h2>${list(j.requirements)}</div>` : ""}
+      ${lines(j.benefits).length ? `<div class="card"><h2>What we offer</h2>${list(j.benefits)}</div>` : ""}
+      <div class="card"><h2>Recruitment process</h2><ol class="steps">${steps.map(s => `<li><b>${s[0]}</b><span class="muted">${s[1]}</span></li>`).join("")}</ol></div>
+    </div>
+    <div class="side"><div class="card">
+      <h2>Interested?</h2>
+      <p class="muted" style="margin-top:0">${j.appForm ? "This role needs a full application. Start with your interest, or go straight to the application form." : "Leave your details and we will contact you."}</p>
+      <div style="display:grid;gap:8px">
+        ${open ? `<a class="btn accent block" href="${interest}">🙋 I'm interested</a>` : `<a class="btn block" href="index.html?for=seeker">Register my skills</a>`}
+        ${open ? `<a class="btn block" style="background:#d93025" href="voice.html?job=${encodeURIComponent(j.id)}">🎤 Apply by voice note</a>` : ""}
+        ${open && j.appForm ? `<a class="btn block" href="${apply}">📝 Start full application</a>` : ""}
+        ${j.appForm ? `<a class="btn ghost block" href="${apply}&blank=1" target="_blank">🖨️ Print / download paper form</a>` : ""}
+        <a class="btn wa block" href="${share}" target="_blank" rel="noopener">Share this job on WhatsApp</a>
+      </div>
+      <p class="hint" style="margin-top:12px">${esc(CONFIG.CONTACT)}</p>
+    </div></div>
+  </div>`;
+})();
+</script>
+</body>
+</html>
