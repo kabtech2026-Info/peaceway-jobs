@@ -105,12 +105,26 @@ async function apiPost(body){
   return r.json();
 }
 
+/* Contact details: the ones saved in Dashboard → Settings, falling back to the values above. */
+function siteContact(){
+  let c = null; try{ c = JSON.parse(localStorage.getItem("jc_contact") || "null"); }catch(e){}
+  c = c || {};
+  return { phone: c.phone || "", whatsapp: c.whatsapp || CONFIG.WHATSAPP_NUMBER || "", email: c.email || "", portal: c.portal || CONFIG.SITE_URL,
+    address: c.address || CONFIG.ADDRESS, text: [c.phone && "call " + c.phone, c.whatsapp && "WhatsApp " + c.whatsapp, c.email && "email " + c.email].filter(Boolean).join(", ") || CONFIG.CONTACT };
+}
+
 /* Load the colours saved by the admin and remember them for next time. */
 (function refreshTheme(){
   const theme = window.DEMO_THEME_OVERRIDE || null;
   const save = t => { try{ localStorage.setItem("jc_theme", JSON.stringify(t)); }catch(e){} if(window.JC_THEME) JC_THEME.apply(t); };
-  if(!CONFIG.API_URL){ try{ const t = JSON.parse(localStorage.getItem("jc_demo_theme") || "null"); if(t) save(t); }catch(e){} return; }
-  fetch(CONFIG.API_URL + "?action=settings").then(r => r.json()).then(r => { if(r && r.ok && r.theme) save(r.theme); }).catch(() => {});
+  const saveSite = a => { try{ localStorage.setItem("jc_site", JSON.stringify(a)); }catch(e){} const go = () => window.JC_SITE && JC_SITE.apply(a);
+    document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", go) : go(); };
+  if(!CONFIG.API_URL){ try{ const t = JSON.parse(localStorage.getItem("jc_demo_theme") || "null"); if(t) save(t);
+    const a = JSON.parse(localStorage.getItem("jc_demo_site") || "null"); if(a) saveSite(a); }catch(e){} return; }
+  const saveExtra = (k, v, fn) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} const go = () => window.JC_SITE && JC_SITE[fn] && JC_SITE[fn](v);
+    document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", go) : go(); };
+  fetch(CONFIG.API_URL + "?action=settings").then(r => r.json()).then(r => { if(r && r.ok){ if(r.theme) save(r.theme); if(r.about) saveSite(r.about);
+    if(r.contact) saveExtra("jc_contact", r.contact, "applyContact"); saveExtra("jc_notice", r.notice || null, "applyNotice"); } }).catch(() => {});
 })();
 function demoGet(p){
   if(p.action === "jobs") return {ok:true, jobs: DEMO_JOBS};

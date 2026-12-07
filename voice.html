@@ -140,12 +140,14 @@ function whoChanged(){
 document.querySelectorAll('[name=who]').forEach(r => r.addEventListener("change", whoChanged));
 
 function updateWa(){
-  if(!CONFIG.WHATSAPP_NUMBER) return;
+  const wn = (window.JC_CONTACT && JC_CONTACT.whatsapp) || CONFIG.WHATSAPP_NUMBER;
+  if(!wn) return;
   const emp = document.querySelector('[name=who]:checked').value === "employer";
   $("waAlt").hidden = false;
-  $("waAlt").href = "https://wa.me/" + CONFIG.WHATSAPP_NUMBER.replace(/\D/g,"") + "?text=" + encodeURIComponent(emp ? "🎤 Voice note: I need workers" : "🎤 Voice note: I am looking for work");
+  $("waAlt").href = "https://wa.me/" + JC_SITE.waNum(wn) + "?text=" + encodeURIComponent(emp ? "🎤 Voice note: I need workers" : "🎤 Voice note: I am looking for work");
 }
 whoChanged();
+document.addEventListener("jc-contact", updateWa);
 
 if(JOB_ID){
   apiGet({action:"job", id: JOB_ID}).then(r => { if(r.ok) $("jobNote").innerHTML = `Job: <b>${esc(r.job.title)} – ${esc(r.job.location)}</b>`; }).catch(()=>{});

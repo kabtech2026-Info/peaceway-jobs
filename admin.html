@@ -80,11 +80,32 @@
   .q-item .sp{flex:1}
   .q-item.done{opacity:.5}
   .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1d2a26;color:#fff;padding:10px 16px;border-radius:10px;z-index:60;font-size:14px;display:none}
-  @media print{ body *{visibility:hidden} #printArea, #printArea *{visibility:visible} #printArea{position:absolute;left:0;top:0;width:100%} }
+  .let-grid{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
+  @media(min-width:1000px){.let-grid{grid-template-columns:minmax(360px,.9fr) 1.1fr}}
+  .let-prev{background:#dfe5e3;border-radius:12px;padding:14px;overflow:auto;max-height:1100px}
+  .let-prev .letter{box-shadow:0 4px 18px rgba(0,0,0,.12)}
+  .letter{background:#fff;color:#111;width:100%;max-width:794px;margin:0 auto;padding:40px 46px;font-family:"Times New Roman",Georgia,serif;font-size:15px;line-height:1.5}
+  .letter .lh{display:flex;align-items:center;gap:14px;border-bottom:3px solid var(--brand);padding-bottom:10px;margin-bottom:14px}
+  .letter .lh img{height:64px;max-width:140px;object-fit:contain}
+  .letter .lh-name{font-family:system-ui,Arial,sans-serif;font-size:24px;font-weight:800;color:var(--brand);letter-spacing:.3px}
+  .letter .lh-c{font-family:system-ui,Arial,sans-serif;font-size:11.5px;color:#444;margin-top:2px}
+  .letter .lt-meta{display:flex;justify-content:space-between;gap:10px;margin:6px 0 16px;font-size:14px}
+  .letter .lt-to{margin-bottom:16px}
+  .letter .lt-subj{font-weight:700;text-decoration:underline;text-transform:uppercase;text-align:center;margin:0 0 14px}
+  .letter .lt-body p{margin:0 0 11px;text-align:justify}
+  .letter .lt-sign{margin-top:8px;position:relative}
+  .letter .lt-sigimgs{position:relative;height:78px;width:260px}
+  .letter .lt-sigimgs .sig{position:absolute;left:0;bottom:4px;max-height:66px;max-width:200px}
+  .letter .lt-sigimgs .stamp{position:absolute;left:110px;top:-24px;max-height:110px;max-width:150px;opacity:.88;transform:rotate(-8deg)}
+  .letter .lt-sigimgs .sigline{position:absolute;left:0;bottom:8px;width:200px;border-bottom:1px dotted #555}
+  .letter .lt-dn{font-weight:700}
+  .letter mark{background:#fff3a3}
+  @media print{ .letter mark{background:none} .letter{padding:0;box-shadow:none} @page{size:A4;margin:16mm} }
+  @media print{ body.printing > *:not(#printArea){display:none!important} body.printing{background:#fff} body.printing #printArea{display:block!important;position:static} }
 </style>
 <script src="assets/theme.js"></script>
 </head>
-<body>
+<body data-no-notice>
 
 <!-- Login -->
 <div class="login" id="loginView">
@@ -232,9 +253,9 @@ function render(){
   ].map(s => `<div class="stat"><b>${s[0]}</b><span>${s[1]}</span></div>`).join("") +
   (D.smsEnabled ? "" : `<div class="stat" style="background:var(--warn-soft)"><b style="font-size:15px">SMS is off</b><span>Replies go by WhatsApp. Add an Arkesel key to turn on automatic SMS.</span></div>`);
 
-  const T = [["seekers","Job seekers",D.seekers.length],["applications","Applications",D.applications.length],["employers","Employers",D.employers.length],["jobs","Jobs",D.jobs.length],["messages","Messages",D.messages.length],["settings","⚙️ Settings",""]];
+  const T = [["seekers","Job seekers",D.seekers.length],["applications","Applications",D.applications.length],["employers","Employers",D.employers.length],["jobs","Jobs",D.jobs.length],["messages","Messages",D.messages.length],["letters","✉️ Letters",(D.letters||[]).length],["settings","⚙️ Settings",""]];
   $("tabs").innerHTML = T.map(t => `<button class="${TAB===t[0]?"on":""}" onclick="TAB='${t[0]}';SEL.clear();render()">${t[1]}${t[2] !== "" ? `<span class="n">${t[2]}</span>` : ""}</button>`).join("");
-  ({seekers: renderSeekers, applications: renderApps, employers: renderEmps, jobs: renderJobs, messages: renderMsgs, settings: renderSettings})[TAB]();
+  ({seekers: renderSeekers, applications: renderApps, employers: renderEmps, jobs: renderJobs, messages: renderMsgs, letters: renderLetters, settings: renderSettings})[TAB]();
 }
 
 const F = {};
@@ -337,6 +358,296 @@ function renderJobs(){
 function inviteJob(id){
   SEL = new Set(D.seekers.filter(r => String(r["Job ID"]) === String(id) && !r["Application Ref"]).map(r => r["Ref No"]));
   openBulk("seekers", "APPLY_INVITE");
+}
+
+/* ================= Letters (correspondence) ================= */
+let LET = {tpl:"", cand:"", job:"", emp:"", recipient:"", subject:"", body:"", view:null};
+let PRIV = null;   // director signature & stamp (private, loaded on demand)
+const ordinal = n => n + (["th","st","nd","rd"][(n % 100 - 20) % 10] || ["th","st","nd","rd"][n % 100] || "th");
+const longDate = d => { const M = ["January","February","March","April","May","June","July","August","September","October","November","December"]; d = d || new Date(); return `${ordinal(d.getDate())} ${M[d.getMonth()]}, ${d.getFullYear()}`; };
+const ct = () => D.contactInfo || {};
+
+function candidateOptions(sel){
+  const apps = D.applications.map(a => [ "A:" + a["App Ref"], `${a["Full Name"]} – ${a["Job Title"] || "application"} (${a["App Ref"]})` ]);
+  const seek = D.seekers.filter(s => !isVoiceName(s["Full Name"])).map(s => [ "S:" + s["Ref No"], `${s["Full Name"]} – ${String(s["Job / Interest"]).split(" – ")[0]} (${s["Ref No"]})` ]);
+  const o = l => l.map(([v, t]) => `<option value="${esc(v)}" ${v === sel ? "selected" : ""}>${esc(t)}</option>`).join("");
+  return `<option value="">— none —</option>${apps.length ? `<optgroup label="Full applications">${o(apps)}</optgroup>` : ""}${seek.length ? `<optgroup label="Job seekers">${o(seek)}</optgroup>` : ""}`;
+}
+function workSummary(){
+  const c = {};
+  D.seekers.filter(s => !["Placed","Not suitable"].includes(s["Follow-up Status"])).forEach(s => String(s["Skills"] || "").split(/,\s*/).filter(Boolean).forEach(k => c[k] = (c[k] || 0) + 1));
+  const l = Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 14);
+  return l.length ? l.map(([k]) => "• " + k).join("\n") : "• [list the categories of workers available]";
+}
+function letterVars(){
+  let cand = null, kind = "";
+  if(LET.cand.startsWith("A:")){ cand = D.applications.find(a => "A:" + a["App Ref"] === LET.cand); kind = "app"; }
+  if(LET.cand.startsWith("S:")){ cand = D.seekers.find(s => "S:" + s["Ref No"] === LET.cand); kind = "seek"; }
+  const job = jobById(LET.job) || (cand ? jobFor(cand) : null) || null;
+  const emp = D.employers.find(e => e["Ref No"] === LET.emp) || null;
+  const name = cand ? cand["Full Name"] : "";
+  const c = ct(), dr = D.director || {};
+  const town = String(c.address || "").split(",").map(x => x.trim()).filter(Boolean).slice(-2, -1)[0] || (job && job.location) || "";
+  let qual = "", exp = "";
+  if(kind === "app"){ qual = [cand["Highest Qualification"], cand["Field of Study"]].filter(Boolean).join(" in "); exp = cand["Years Experience"] ? cand["Years Experience"] + " year(s)" : ""; }
+  if(kind === "seek"){ qual = cand["Education"] || ""; exp = cand["Experience"] || ""; }
+  const v = {
+    name, first_name: name.split(/\s+/)[0] || "", name_upper: name.toUpperCase(),
+    seeker_ref: cand ? (cand["Seeker Ref"] || cand["Ref No"] || cand["App Ref"] || "") : "",
+    skills: cand ? (cand["Skills"] || (kind === "app" ? (cand["Field of Study"] || "") : "")) : "",
+    qualification: qual, experience: exp,
+    job: job ? job.title : "", job_upper: job ? job.title.toUpperCase() : "", location: job ? job.location : (emp ? emp["Location"] : ""),
+    salary: job && job.salary ? job.salary : "", employer: emp && !isVoiceName(emp["Business / Employer"]) ? emp["Business / Employer"] : (job ? job.company : ""),
+    employer_ref: emp ? emp["Ref No"] : "",
+    interview_date: (kind === "app" && cand["Interview Date"]) || (job && job.interviewDate) || "", interview_venue: (job && job.interviewVenue) || "",
+    company: D.company, company_phone: c.phone || D.contact || "", company_whatsapp: c.whatsapp || c.phone || "", company_email: c.email || "",
+    company_address: c.address || "", company_town: town, portal: c.portal || D.siteUrl || "", work_summary: workSummary(),
+    date: longDate(), director_name: dr.name || "", director_title: dr.title || ""
+  };
+  return {v, cand, job, emp, kind};
+}
+const fillLetter = (t, v) => String(t || "").replace(/\{(\w+)\}/g, (m, k) => (v[k] != null && String(v[k]).trim() !== "") ? v[k] : "[" + k.replace(/_upper$/, "").replace(/_/g, " ") + "]");
+function recipientFor(to, x){
+  const {cand, emp, kind} = x;
+  if(to === "candidate" && cand) return [cand["Full Name"], cand["Town"] || "", kind === "app" && cand["Phone"] ? "Tel: " + cand["Phone"] : (cand["Phone"] ? "Tel: " + cand["Phone"] : "")].filter(Boolean).join("\n");
+  if(to === "employer" && emp) return [ (emp["Contact Person"] && !String(emp["Contact Person"]).startsWith("(")) ? emp["Contact Person"] : "The Manager",
+    isVoiceName(emp["Business / Employer"]) ? "[Name of organisation]" : emp["Business / Employer"], emp["Location"] || "[Address]"].join("\n");
+  if(to === "employer") return "The Manager\n[Name of organisation]\n[Address]";
+  if(to === "institution") return "The Director / Head\n[Name of institution]\n[Address]";
+  return "";
+}
+function applyTemplate(){
+  const t = D.letterTemplates.find(x => x.key === LET.tpl); if(!t) return;
+  const x = letterVars();
+  LET.subject = fillLetter(t.subject, x.v); LET.body = fillLetter(t.body, x.v); LET.recipient = recipientFor(t.to, x);
+  LET.view = null;
+}
+function letterHTML(L){
+  const c = ct(), dr = D.director || {}, logo = D.about && D.about.logo ? JC_SITE.media(D.about.logo) : "";
+  const hl = s => esc(s).replace(/\[([^\]\n]{1,60})\]/g, '<mark>[$1]</mark>');
+  const paras = String(L.body || "").split(/\n\s*\n/).map(p => `<p>${hl(p.trim()).replace(/\n/g, "<br>")}</p>`).join("");
+  const contacts = [c.address, c.phone ? "Tel: " + c.phone : "", c.whatsapp ? "WhatsApp: " + c.whatsapp : "", c.email, c.portal].filter(Boolean).map(esc).join(" &nbsp;·&nbsp; ");
+  return `<div class="letter">
+    <div class="lh">${logo ? `<img src="${esc(logo)}" alt="">` : ""}<div><div class="lh-name">${esc(D.company)}</div><div class="lh-c">${contacts || "<i>Add contact details in Settings → Contact details</i>"}</div></div></div>
+    <div class="lt-meta"><div>Our Ref: <b>${esc(L.ref || "(given when saved)")}</b></div><div>${esc(L.iso ? longDate(new Date(L.iso)) : longDate())}</div></div>
+    <div class="lt-to">${hl(L.recipient || "").replace(/\n/g, "<br>")}</div>
+    ${L.subject ? `<div class="lt-subj">${hl(L.subject)}</div>` : ""}
+    <div class="lt-body">${paras}</div>
+    <div class="lt-sign">
+      <div class="lt-sigimgs">${PRIV && PRIV.signature ? `<img class="sig" src="${PRIV.signature}" alt="">` : `<div class="sigline"></div>`}${PRIV && PRIV.stamp ? `<img class="stamp" src="${PRIV.stamp}" alt="">` : ""}</div>
+      <div class="lt-dn">${esc((dr.name || "[Director's name]").toUpperCase())}</div>
+      <div>${esc(dr.title || "Managing Director")}</div><div>For: ${esc(D.company)}</div>
+    </div>
+  </div>`;
+}
+async function loadPriv(){
+  if(PRIV) return;
+  try{ const r = await call({action:"admin_private_media"}); PRIV = (r && r.media) || {}; }catch(e){ PRIV = {}; }
+}
+function renderLetters(){
+  if(!LET.tpl && D.letterTemplates.length){ LET.tpl = D.letterTemplates[0].key; applyTemplate(); }
+  const tplOpts = D.letterTemplates.map(t => `<option value="${esc(t.key)}" ${t.key === LET.tpl ? "selected" : ""}>${esc(t.name)}</option>`).join("");
+  const jobOpts = '<option value="">— from the candidate —</option>' + D.jobs.map(j => `<option value="${esc(j.id)}" ${j.id === LET.job ? "selected" : ""}>${esc(j.title)} – ${esc(j.location)}</option>`).join("");
+  const empOpts = '<option value="">— none —</option>' + D.employers.map(e => `<option value="${esc(e["Ref No"])}" ${e["Ref No"] === LET.emp ? "selected" : ""}>${esc(e["Business / Employer"])} (${esc(e["Ref No"])})</option>`).join("");
+  const viewing = LET.view;
+  $("panel").innerHTML = `<div class="let-grid">
+    <div class="card">
+      ${viewing ? `<div class="help">Viewing saved letter <b>${esc(viewing.ref)}</b> from the register. <a href="#" onclick="LET.view=null;render();return false">Write a new letter</a></div>` : ""}
+      <h2 style="margin:0 0 6px;font-size:19px">✉️ ${viewing ? "Saved letter" : "Write a letter"}</h2>
+      ${viewing ? "" : `<label>Type of letter</label><select class="field" id="lTpl">${tplOpts}</select>
+      <div class="row"><div><label>Job seeker / applicant</label><select class="field" id="lCand">${candidateOptions(LET.cand)}</select></div>
+        <div><label>Job</label><select class="field" id="lJob">${jobOpts}</select></div></div>
+      <label>Employer <span class="opt">(for letters to employers)</span></label><select class="field" id="lEmp">${empOpts}</select>
+      <button class="btn ghost sm" style="margin-top:10px" id="lFill">↻ Fill the letter from these choices</button>`}
+      <label>To (recipient’s address)</label><textarea class="field" id="lTo" rows="4" ${viewing ? "readonly" : ""}>${esc(viewing ? viewing.recipient : LET.recipient)}</textarea>
+      <label>Subject</label><input class="field" id="lSubj" value="${esc(viewing ? viewing.subject : LET.subject)}" ${viewing ? "readonly" : ""}>
+      <label>Letter <span class="opt">(edit freely – words in [brackets] still need filling)</span></label>
+      <textarea class="field" id="lBody" rows="16" ${viewing ? "readonly" : ""}>${esc(viewing ? viewing.body : LET.body)}</textarea>
+      <div class="btns" style="margin-top:12px">
+        ${viewing ? `<button class="btn accent" onclick="printLetter()">🖨️ Print / save as PDF</button>` :
+          `<button class="btn accent" id="lSave">💾 Save to register & print</button><button class="btn ghost" onclick="printLetter()">🖨️ Print draft</button>`}
+      </div>
+      ${!viewing && (!D.director || !D.director.name) ? `<p class="hint">Tip: add the Director's name, signature and stamp in <a href="#" onclick="TAB='settings';render();return false">Settings → Director & official stamp</a>.</p>` : ""}
+    </div>
+    <div><div class="let-prev" id="lPrev"></div></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h2 style="margin:0 0 4px;font-size:19px">📒 Correspondence register</h2>
+    <p class="hint" style="margin:0 0 8px">Every saved letter gets a reference number and is kept here for reprinting.</p>
+    ${D.letters.length ? `<div style="overflow-x:auto"><table class="req" style="min-width:640px"><tr><th>Ref</th><th>Date</th><th>Subject</th><th>To</th><th>By</th><th></th></tr>
+      ${D.letters.map((l, i) => `<tr><td><b>${esc(l.ref)}</b></td><td>${esc(l.date)}</td><td>${esc(l.subject)}</td><td>${esc(String(l.recipient).split("\n")[0])}</td><td><small>${esc(l.by || "")}</small></td>
+        <td><button class="btn ghost sm" onclick="viewLetter(${i})">View / print</button></td></tr>`).join("")}</table></div>` : `<div class="muted" style="font-size:14px">No letters saved yet.</div>`}
+  </div>`;
+  const prev = () => { $("lPrev").innerHTML = letterHTML(viewing ? viewing : {recipient: $("lTo").value, subject: $("lSubj").value, body: $("lBody").value}); };
+  if(!viewing){
+    const sync = () => { LET.recipient = $("lTo").value; LET.subject = $("lSubj").value; LET.body = $("lBody").value; prev(); };
+    ["lTo","lSubj","lBody"].forEach(id => $(id).addEventListener("input", sync));
+    $("lTpl").onchange = () => { LET.tpl = $("lTpl").value; applyTemplate(); render(); };
+    ["lCand","lJob","lEmp"].forEach(id => $(id).onchange = () => { LET.cand = $("lCand").value; LET.job = $("lJob").value; LET.emp = $("lEmp").value; });
+    $("lFill").onclick = () => { LET.cand = $("lCand").value; LET.job = $("lJob").value; LET.emp = $("lEmp").value;
+      if((LET.body || "").trim() && !confirm("Replace the letter text with a freshly filled template? Your edits will be lost.")) return; applyTemplate(); render(); };
+    $("lSave").onclick = saveLetter;
+  }
+  prev();
+  if(!PRIV) loadPriv().then(() => { if(TAB === "letters") prev(); });
+}
+function viewLetter(i){ LET.view = D.letters[i]; render(); window.scrollTo({top:0, behavior:"smooth"}); }
+async function saveLetter(){
+  const body = $("lBody").value;
+  const left = (body + $("lSubj").value + $("lTo").value).match(/\[[^\]\n]{1,60}\]/g);
+  if(left && !confirm(`Some parts still need filling:\n${[...new Set(left)].slice(0, 8).join("\n")}\n\nSave anyway?`)) return;
+  const b = $("lSave"); b.disabled = true; b.textContent = "Saving…";
+  try{
+    const r = await call({action:"admin_letter_save", letter:{template: LET.tpl, subject: $("lSubj").value, recipient: $("lTo").value, body, related: LET.cand.slice(2) || LET.emp}});
+    if(!r.ok) throw new Error(r.error || "Not saved");
+    D.letters.unshift(r.letter); LET.view = r.letter; LET.body = ""; render(); toast("Saved as " + r.letter.ref + " ✓"); setTimeout(printLetter, 300);
+  }catch(e){ toast(e.message); b.disabled = false; b.textContent = "💾 Save to register & print"; }
+}
+async function printLetter(){
+  await loadPriv();
+  const L = LET.view || {recipient: $("lTo").value, subject: $("lSubj").value, body: $("lBody").value};
+  const p = $("printArea"); p.innerHTML = letterHTML(L); p.hidden = false;
+  document.body.classList.add("printing"); window.print();
+  setTimeout(() => { p.hidden = true; document.body.classList.remove("printing"); }, 600);
+}
+function writeLetterFor(kind, ref){
+  LET = {tpl:"", cand:"", job:"", emp:"", recipient:"", subject:"", body:"", view:null};
+  const pick = key => (D.letterTemplates.find(t => t.key === key) || D.letterTemplates[0] || {}).key;
+  if(kind === "applications"){ LET.cand = "A:" + ref; LET.tpl = pick("APPOINTMENT_SEEKER"); }
+  if(kind === "seekers"){ LET.cand = "S:" + ref; LET.tpl = pick("APPOINTMENT_SEEKER"); }
+  if(kind === "employers"){ LET.emp = ref; LET.tpl = pick("PLACEMENT_EMPLOYER"); }
+  applyTemplate(); closeDrawer(); TAB = "letters"; render();
+}
+
+/* ================= Settings: contact details, notice, director, letter templates ================= */
+function contactCard(){
+  const c = ct();
+  return `<div class="card"><h2 style="margin:0 0 4px;font-size:19px">📞 Contact details</h2>
+    <p class="hint" style="margin:0 0 8px">Shown on the website (About us, footer, WhatsApp button), in reply messages and on letterheads.</p>
+    <div class="row"><div><label>Phone for calls</label><input class="field" id="ctPhone" value="${esc(c.phone)}" placeholder="024 000 0000"></div>
+      <div><label>WhatsApp number</label><input class="field" id="ctWa" value="${esc(c.whatsapp)}" placeholder="024 000 0000"></div></div>
+    <div class="row"><div><label>Email address</label><input class="field" id="ctEmail" type="email" value="${esc(c.email)}" placeholder="info@peaceway.com"></div>
+      <div><label>Portal / website address</label><input class="field" id="ctPortal" value="${esc(c.portal)}" placeholder="https://…"></div></div>
+    <label>Office address</label><input class="field" id="ctAddr" value="${esc(c.address)}" placeholder="P.O. Box 00, Agogo, Ashanti Region">
+    <label>Office hours <span class="opt">(optional)</span></label><input class="field" id="ctHours" value="${esc(c.hours)}" placeholder="Mon – Fri, 8:00am – 5:00pm">
+    <button class="btn accent" style="margin-top:12px" onclick="saveContact()">Save contact details</button></div>`;
+}
+async function saveContact(){
+  const v = id => $(id).value.trim();
+  try{ const r = await call({action:"admin_contact_save", contact:{phone:v("ctPhone"), whatsapp:v("ctWa"), email:v("ctEmail"), portal:v("ctPortal"), address:v("ctAddr"), hours:v("ctHours")}});
+    if(!r.ok) throw new Error(r.error); D.contactInfo = r.contact; D.contact = r.contact.phone || D.contact; toast("Contact details saved ✓"); }catch(e){ toast(e.message); }
+}
+const NSTYLE = {brand:["Company colours","var(--brand)"], info:["Information (blue)","#1d4ed8"], important:["Important (red)","#b91c1c"], success:["Good news (green)","#15803d"]};
+function noticeCard(){
+  const n = D.notice || {};
+  return `<div class="card"><h2 style="margin:0 0 4px;font-size:19px">📢 Notice / special announcement</h2>
+    <p class="hint" style="margin:0 0 8px">A notice card on the home page (and a slim bar on other pages) – e.g. recruitment drives, office closures, interview days.</p>
+    <label class="check" style="margin-top:4px"><input type="checkbox" id="nOn" ${n.enabled ? "checked" : ""}> <b>Show the notice on the website</b></label>
+    <label>Title</label><input class="field" id="nTitle" value="${esc(n.title)}" placeholder="e.g. Recruitment day on Saturday!">
+    <label>Message</label><textarea class="field" id="nMsg" rows="3" placeholder="e.g. We are recruiting 50 weeding labourers. Come to our office at 9am with your Ghana Card.">${esc(n.message)}</textarea>
+    <div class="row"><div><label>Style</label><select class="field" id="nStyle">${Object.entries(NSTYLE).map(([k, [l]]) => `<option value="${k}" ${n.style === k ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+      <div><label>Button text <span class="opt">(optional)</span></label><input class="field" id="nLinkT" value="${esc(n.linkText)}" placeholder="e.g. Register now"></div></div>
+    <label>Button link <span class="opt">(optional)</span></label><input class="field" id="nLinkU" value="${esc(n.linkUrl)}" placeholder="e.g. voice.html or https://…">
+    <div class="row"><div><label>Show from <span class="opt">(optional)</span></label><input class="field" type="date" id="nFrom" value="${esc(n.from)}"></div>
+      <div><label>Show until <span class="opt">(optional)</span></label><input class="field" type="date" id="nUntil" value="${esc(n.until)}"></div></div>
+    <label>Preview</label><div id="nPrev"></div>
+    <button class="btn accent" style="margin-top:12px" onclick="saveNotice()">Save notice</button></div>`;
+}
+function noticePreview(){
+  if(!$("nPrev")) return;
+  const n = {title:$("nTitle").value, message:$("nMsg").value, style:$("nStyle").value, linkText:$("nLinkT").value, linkUrl:"#"};
+  $("nPrev").innerHTML = (n.title || n.message) ? JC_SITE.noticeHTML(n, false) : '<div class="muted" style="font-size:14px">Type a title or message to see the preview.</div>';
+}
+async function saveNotice(){
+  const v = id => $(id).value;
+  try{ const r = await call({action:"admin_notice_save", notice:{enabled:$("nOn").checked, title:v("nTitle"), message:v("nMsg"), style:v("nStyle"), linkText:v("nLinkT"), linkUrl:v("nLinkU"), from:v("nFrom"), until:v("nUntil")}});
+    if(!r.ok) throw new Error(r.error); D.notice = r.notice; toast(r.notice.enabled ? "Notice saved – it now shows on the website ✓" : "Notice saved (hidden)"); }catch(e){ toast(e.message); }
+}
+function directorCard(){
+  const d = D.director || {};
+  const yr = new Date().getFullYear();
+  const slot = (k, label, has) => `<div style="border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;gap:10px;align-items:center;margin-top:10px">
+    <div style="width:110px;height:70px;border-radius:8px;flex:none;display:flex;align-items:center;justify-content:center;${has ? "background:#fff;border:1px solid var(--line)" : "border:2px dashed #c9d6d1;color:var(--muted);font-size:11px;text-align:center"}" id="pv_${k}">${has ? "✓ uploaded" : label.toUpperCase()}</div>
+    <div style="flex:1"><b style="font-size:14px">${label}</b><div class="hint" style="margin:2px 0 6px">${k === "stamp" ? "Stamp on clean white paper, photograph it straight on." : "Sign on clean white paper with a dark pen, photograph it."} The white background is removed automatically.</div>
+      <label class="btn sm" style="margin:0;cursor:pointer">${has ? "Replace" : "Upload"}<input type="file" accept="image/*" hidden onchange="uploadOfficial('${k}', this)"></label>
+      ${has ? `<button class="btn ghost sm" onclick="removePic('${k}')">Remove</button>` : ""}<span class="hint" id="up_${k}"></span></div></div>`;
+  return `<div class="card"><h2 style="margin:0 0 4px;font-size:19px">✍️ Director & official stamp</h2>
+    <p class="hint" style="margin:0 0 8px">Printed at the end of every letter. The signature and stamp are kept private – only admins can use them, never shown on the public website.</p>
+    <div class="row"><div><label>Director's full name</label><input class="field" id="drName" value="${esc(d.name)}" placeholder="e.g. Mr. Kwame Mensah"></div>
+      <div><label>Title</label><input class="field" id="drTitle" value="${esc(d.title)}" placeholder="Managing Director"></div></div>
+    <label>Letter reference prefix</label><input class="field" id="drPrefix" value="${esc(d.prefix)}" placeholder="PWL/REC">
+    <p class="hint">Letters will be numbered like <b>${esc(d.prefix || "PWL/REC")}/${yr}/0001</b>.</p>
+    <button class="btn accent sm" onclick="saveDirector()">Save director details</button>
+    ${slot("signature", "Director's signature", d.hasSignature)}${slot("stamp", "Official stamp", d.hasStamp)}
+  </div>`;
+}
+async function saveDirector(){
+  try{ const r = await call({action:"admin_director_save", name:$("drName").value, title:$("drTitle").value, prefix:$("drPrefix").value});
+    if(!r.ok) throw new Error(r.error); D.director = r.director; render(); toast("Director details saved ✓"); }catch(e){ toast(e.message); }
+}
+function whiteToTransparent(file){
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, 900 / Math.max(img.width, img.height));
+      const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      const g = c.getContext("2d"); g.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      const px = g.getImageData(0, 0, c.width, c.height), d = px.data;
+      for(let i = 0; i < d.length; i += 4){
+        const light = (d[i] + d[i+1] + d[i+2]) / 3, sat = Math.max(d[i], d[i+1], d[i+2]) - Math.min(d[i], d[i+1], d[i+2]);
+        if(light > 200 && sat < 40) d[i+3] = 0;                                  // paper → transparent
+        else if(light > 165 && sat < 40) d[i+3] = Math.round(255 * (200 - light) / 35); // soft edges
+      }
+      g.putImageData(px, 0, 0);
+      const data = c.toDataURL("image/png"); res({b64: data.split(",")[1], mime: "image/png", dataUrl: data});
+    };
+    img.onerror = () => rej(new Error("Could not read this picture."));
+    img.src = url;
+  });
+}
+async function uploadOfficial(slot, input){
+  const f = input.files && input.files[0]; if(!f) return;
+  $("up_" + slot).textContent = " Uploading…";
+  try{
+    const pic = await whiteToTransparent(f);
+    const r = await call({action:"admin_media_upload", slot, b64: pic.b64, mime: pic.mime, dataUrl: pic.dataUrl});
+    if(!r.ok) throw new Error(r.error || "Upload failed");
+    D.director = r.director; PRIV = null; render(); toast("Saved ✓ – it will appear on printed letters");
+  }catch(e){ $("up_" + slot).textContent = " " + e.message; }
+}
+const TO_LABEL = {candidate:"Job seeker / applicant", employer:"Employer", institution:"Institution / organisation", other:"Anyone (general)"};
+let EDIT_TPL = null;
+function letterTplCard(){
+  const list = D.letterTemplates.map(t => `<div style="display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:8px 0;font-size:14px">
+      <span style="flex:1"><b>${esc(t.name)}</b><br><small class="muted">To: ${esc(TO_LABEL[t.to] || t.to)}</small></span>
+      <button class="btn ghost sm" onclick="editTpl('${esc(t.key)}')">✏️ Edit</button></div>`).join("");
+  const t = EDIT_TPL;
+  return `<div class="card" style="grid-column:1/-1"><h2 style="margin:0 0 4px;font-size:19px">📝 Letter templates</h2>
+    <p class="hint" style="margin:0 0 6px">Ready-made letters used in the ✉️ Letters tab. Edit the wording, or add your own.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px">
+      <div>${list}<button class="btn sm" style="margin-top:10px" onclick="editTpl('')">＋ New template</button></div>
+      <div>${t ? `<div style="border:1px solid var(--line);border-radius:12px;padding:12px">
+          <b>${t.key ? "Edit template" : "New template"}</b>
+          <label>Name</label><input class="field" id="tName" value="${esc(t.name)}">
+          <label>Usually sent to</label><select class="field" id="tTo">${Object.entries(TO_LABEL).map(([k, l]) => `<option value="${k}" ${t.to === k ? "selected" : ""}>${l}</option>`).join("")}</select>
+          <label>Subject</label><input class="field" id="tSubj" value="${esc(t.subject)}">
+          <label>Letter text</label><textarea class="field" id="tBody" rows="12">${esc(t.body)}</textarea>
+          <p class="hint">You can use: {name} {first_name} {job} {location} {salary} {employer} {employer_ref} {seeker_ref} {qualification} {experience} {skills} {interview_date} {interview_venue} {company} {company_phone} {company_whatsapp} {company_email} {company_address} {portal} {work_summary} {date}. Write things to fill by hand in [brackets].</p>
+          <div class="btns"><button class="btn accent sm" onclick="saveTpl()">Save template</button><button class="btn ghost sm" onclick="EDIT_TPL=null;render()">Cancel</button>
+            ${t.key ? `<button class="btn ghost sm" style="color:var(--err)" onclick="deleteTpl('${esc(t.key)}')">🗑️ Delete</button>` : ""}</div></div>` : `<div class="muted" style="font-size:14px;padding:10px">Choose a template to edit.</div>`}</div>
+    </div></div>`;
+}
+function editTpl(key){ EDIT_TPL = key ? Object.assign({}, D.letterTemplates.find(t => t.key === key)) : {key:"", name:"", to:"other", subject:"", body:"Dear Sir/Madam,\n\n[Write your letter here.]\n\nYours faithfully,"}; render(); }
+async function saveTpl(){
+  const tpl = {key: EDIT_TPL.key, name:$("tName").value, to:$("tTo").value, subject:$("tSubj").value, body:$("tBody").value};
+  try{ const r = await call({action:"admin_lettertpl_save", template: tpl}); if(!r.ok) throw new Error(r.error);
+    const i = D.letterTemplates.findIndex(t => t.key === r.template.key); i >= 0 ? D.letterTemplates[i] = r.template : D.letterTemplates.push(r.template);
+    EDIT_TPL = null; render(); toast("Template saved ✓"); }catch(e){ toast(e.message); }
+}
+async function deleteTpl(key){
+  if(!confirm("Delete this letter template? Letters already saved in the register are not affected.")) return;
+  try{ const r = await call({action:"admin_lettertpl_delete", key}); if(!r.ok) throw new Error(r.error);
+    D.letterTemplates = D.letterTemplates.filter(t => t.key !== key); EDIT_TPL = null; if(LET.tpl === key) LET.tpl = ""; render(); toast("Deleted"); }catch(e){ toast(e.message); }
 }
 
 /* ================= Delete ================= */
@@ -447,6 +758,10 @@ function renderSettings(){
   const t = D.theme || {brand:"#0f5c4a", accent:"#f2a516"};
   $("panel").innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start">
     ${aboutCard()}
+    ${contactCard()}
+    ${noticeCard()}
+    ${directorCard()}
+    ${letterTplCard()}
     <div class="card">
       <h2 style="margin:0 0 4px;font-size:19px">🎨 Site colours</h2>
       <p class="hint" style="margin:0 0 12px">Changes the colours of the whole website and this dashboard. Visitors see the new colours on their next visit.</p>
@@ -502,6 +817,7 @@ function renderSettings(){
   $("cReset").onclick = () => pick("#0f5c4a", "#f2a516");
   $("cSave").onclick = saveColours;
   $("abSave").onclick = saveAbout;
+  ["nTitle","nMsg","nStyle","nLinkT"].forEach(id => $(id).addEventListener("input", noticePreview)); noticePreview();
   preview();
 }
 function preview(){
@@ -687,6 +1003,7 @@ function openSeeker(ref){
     ${statusBox("seekers", r["Ref No"], [["Follow-up Status", D.options.followUp, r["Follow-up Status"]]], (r["Voice Note"] ? [["Full Name", isVoiceName(r["Full Name"]) ? "" : r["Full Name"], "Type the name you heard"],["Town", String(r["Town"]).startsWith("(") ? "" : r["Town"], "Town you heard"]] : []).concat([["Your Remarks", r["Your Remarks"]]]))}
     ${composer("seekers", r, job)}
     ${history(r["Ref No"])}
+    <div class="sec"><button class="btn sm" onclick="writeLetterFor('seekers', ${JSON.stringify(r["Ref No"]).replace(/"/g,'&quot;')})">✉️ Write a letter</button> <span class="hint">e.g. appointment letter – printed with letterhead, signature & stamp</span></div>
     <div class="sec" style="border-color:#f5b5ae"><button class="btn danger sm" onclick="delRows('seekers',[${JSON.stringify(r["Ref No"]).replace(/"/g,'&quot;')}])">🗑️ Delete this job seeker</button><p class="hint" style="margin-top:6px">Removes it permanently, with its voice note and message history.</p></div>`);
 }
 
@@ -699,6 +1016,7 @@ function openEmp(ref){
     ${statusBox("employers", r["Ref No"], [["Follow-up Status", D.options.empFollowUp, r["Follow-up Status"]]], (r["Voice Note"] ? [["Business / Employer", isVoiceName(r["Business / Employer"]) ? "" : r["Business / Employer"], "Name you heard"],["Contact Person", String(r["Contact Person"]).startsWith("(") ? "" : r["Contact Person"]],["Location", r["Location"]]] : []).concat([["Your Remarks", r["Your Remarks"]]]))}
     ${composer("employers", r, null)}
     ${history(r["Ref No"])}
+    <div class="sec"><button class="btn sm" onclick="writeLetterFor('employers', ${JSON.stringify(r["Ref No"]).replace(/"/g,'&quot;')})">✉️ Write a letter</button> <span class="hint">e.g. introduce a candidate to this employer – printed with letterhead, signature & stamp</span></div>
     <div class="sec" style="border-color:#f5b5ae"><button class="btn danger sm" onclick="delRows('employers',[${JSON.stringify(r["Ref No"]).replace(/"/g,'&quot;')}])">🗑️ Delete this employer request</button><p class="hint" style="margin-top:6px">Removes it permanently, with its voice note and message history.</p></div>`);
 }
 function matchEmp(ref){
@@ -731,10 +1049,11 @@ function openApp(ref){
       ${statusBox("applications", r["App Ref"], [["Decision", D.options.decisions, r["Decision"] || "Pending"]], [["Interview Score", r["Interview Score"], "0 – 100"],["Interview Date", r["Interview Date"], "e.g. Mon 12 Jan 2027, 10:00am"],["Recruiter Notes", r["Recruiter Notes"]]])}
     </div>
     <div id="iMsg" hidden>${composer("applications", r, job)}${history(r["App Ref"])}</div>
+    <div class="sec"><button class="btn sm" onclick="writeLetterFor('applications', ${JSON.stringify(r["App Ref"]).replace(/"/g,'&quot;')})">✉️ Write a letter</button> <span class="hint">e.g. appointment letter – printed with letterhead, signature & stamp</span></div>
     <div class="sec" style="border-color:#f5b5ae"><button class="btn danger sm" onclick="delRows('applications',[${JSON.stringify(r["App Ref"]).replace(/"/g,'&quot;')}])">🗑️ Delete this application</button><p class="hint" style="margin-top:6px">Removes it permanently, with its voice note and message history.</p></div>`);
 }
 function itab(b, id){ [...$("itabs").children].forEach(x => x.classList.remove("on")); b.classList.add("on"); ["iCv","iAns","iScore","iMsg"].forEach(x => $(x).hidden = x !== id); }
-function printCV(){ const p = $("printArea"); p.innerHTML = window._cv; p.hidden = false; window.print(); setTimeout(() => p.hidden = true, 500); }
+function printCV(){ const p = $("printArea"); p.innerHTML = window._cv; p.hidden = false; document.body.classList.add("printing"); window.print(); setTimeout(() => { p.hidden = true; document.body.classList.remove("printing"); }, 600); }
 
 function statusBox(sheet, ref, selects, inputs){
   const id = "sb" + Math.random().toString(36).slice(2,7);
@@ -906,6 +1225,13 @@ function demoCall(b){
   if(b.action === "admin_media_upload"){ DEMO_DATA.about[b.slot] = b.dataUrl; return {ok:true, about: DEMO_DATA.about}; }
   if(b.action === "admin_media_remove"){ DEMO_DATA.about[b.slot] = ""; return {ok:true, about: DEMO_DATA.about}; }
   if(b.action === "admin_delete"){ return {ok:true, deleted: b.refs.length}; }
+  if(b.action === "admin_private_media") return {ok:true, media:{}};
+  if(b.action === "admin_contact_save"){ DEMO_DATA.contactInfo = b.contact; return {ok:true, contact:b.contact}; }
+  if(b.action === "admin_notice_save"){ DEMO_DATA.notice = b.notice; return {ok:true, notice:b.notice}; }
+  if(b.action === "admin_director_save"){ Object.assign(DEMO_DATA.director, {name:b.name, title:b.title, prefix:b.prefix}); return {ok:true, director:DEMO_DATA.director}; }
+  if(b.action === "admin_lettertpl_save"){ const t = Object.assign({}, b.template, {key: b.template.key || "CUSTOM_" + Date.now()}); return {ok:true, template:t}; }
+  if(b.action === "admin_lettertpl_delete") return {ok:true};
+  if(b.action === "admin_letter_save"){ const n = (DEMO_DATA.letters.length + 1); const l = Object.assign({}, b.letter, {ref: (DEMO_DATA.director.prefix || "PWL/REC") + "/" + new Date().getFullYear() + "/" + String(n).padStart(4, "0"), date: new Date().toDateString().slice(4), by: "you@example.com"}); DEMO_DATA.letters.unshift(l); return {ok:true, letter:l}; }
   if(b.action === "admin_team_add"){ DEMO_DATA.admins.push({email: b.email, since: "today"}); return {ok:true}; }
   if(b.action === "admin_team_remove"){ DEMO_DATA.admins = DEMO_DATA.admins.filter(a => a.email !== b.email); return {ok:true}; }
   if(b.action === "admin_job_save"){
@@ -941,6 +1267,15 @@ const DEMO_DATA = {
   ok:true, company: CONFIG.COMPANY, siteUrl: CONFIG.SITE_URL, contact:"024 000 0000", smsEnabled:false, me:"you@example.com",
   theme: (() => { try{ return JSON.parse(localStorage.getItem("jc_demo_theme")) || {brand:"#0f5c4a", accent:"#f2a516"}; }catch(e){ return {brand:"#0f5c4a", accent:"#f2a516"}; } })(),
   admins:[{email:"you@example.com", since:"6 Dec 2026"}],
+  contactInfo:{phone:"024 000 0000", whatsapp:"024 000 0000", email:"info@example.com", portal:CONFIG.SITE_URL, address:"P.O. Box 00, Agogo, Ashanti Region", hours:""},
+  notice:{enabled:false, title:"", message:"", style:"brand", linkText:"", linkUrl:"", from:"", until:""},
+  director:{name:"", title:"Managing Director", prefix:"PWL/REC", hasSignature:false, hasStamp:false},
+  letters:[],
+  letterTemplates:[
+    {key:"APPOINTMENT_SEEKER", name:"Offer of placement / appointment (to job seeker)", to:"candidate", subject:"OFFER OF PLACEMENT – {job_upper}", body:"Dear {name},\n\nWe are pleased to inform you that, following your application and interview, you have been selected for placement as {job} with {employer}, {location}.\n\nYour appointment takes effect from [start date]. You are to report to [name of supervisor / office] at [time] on that day with this letter, your Ghana Card and the originals of your certificates.\n\nYour salary will be {salary}.\n\nKindly confirm your acceptance by calling {company_phone} within seven (7) days.\n\nYours sincerely,"},
+    {key:"PLACEMENT_EMPLOYER", name:"Introduction of selected candidate (to employer)", to:"employer", subject:"INTRODUCTION OF SELECTED CANDIDATE – {job_upper}", body:"Dear Sir/Madam,\n\nFurther to your request for workers (our reference {employer_ref}), we are pleased to introduce to you {name}, who has been screened and selected for the position of {job}.\n\nThe candidate is available to resume work on [start date].\n\nYours faithfully,"},
+    {key:"AVAILABILITY_INSTITUTION", name:"Availability of workers (to institutions)", to:"institution", subject:"AVAILABILITY OF SKILLED AND UNSKILLED WORKERS", body:"Dear Sir/Madam,\n\nWe write to formally inform you that we currently have screened workers available.\n\nThe categories of workers currently available include:\n{work_summary}\n\nKindly contact us on {company_phone} or {company_email}, or visit {portal}.\n\nYours faithfully,"}
+  ],
   about: (() => { try{ return JSON.parse(localStorage.getItem("jc_demo_site")) || null; }catch(e){ return null; } })() ||
     {title:"About " + CONFIG.COMPANY, text: CONFIG.COMPANY + " is a recruitment and staffing company based in Agogo, Ashanti Region. We connect job seekers with employers who need reliable workers.", services:"Recruitment of permanent and casual workers\nMatching job seekers to employers", logo:"", hero:"", photo:""},
   jobs: DEMO_JOBS.map(j => Object.assign({status:"Open", interviewDate:"Mon 12 Jan 2027, 10:00am", interviewVenue:"Peaceway Limited office, Agogo"}, j)),

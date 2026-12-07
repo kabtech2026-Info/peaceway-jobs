@@ -196,7 +196,7 @@ let JOB = null, step = 0;
 $("siteName").textContent = CONFIG.SITE_NAME;
 document.querySelectorAll(".coName").forEach(x => x.textContent = CONFIG.COMPANY);
 $("coName").textContent = CONFIG.COMPANY;
-$("privacy").innerHTML = `<b>Your privacy:</b> ${esc(CONFIG.COMPANY)} collects these details only to assess your application, in line with Ghana's Data Protection Act, 2012 (Act 843). They are seen only by our recruitment team and kept for up to ${esc(CONFIG.RETENTION)}, then deleted. You can ask us to see, correct or delete your details at any time: ${esc(CONFIG.CONTACT)}.`;
+$("privacy").innerHTML = `<b>Your privacy:</b> ${esc(CONFIG.COMPANY)} collects these details only to assess your application, in line with Ghana's Data Protection Act, 2012 (Act 843). They are seen only by our recruitment team and kept for up to ${esc(CONFIG.RETENTION)}, then deleted. You can ask us to see, correct or delete your details at any time: <span class="js-contact">${esc(siteContact().text)}</span>.`;
 
 const opt = arr => '<option value="">Select…</option>' + arr.map(x => `<option>${esc(x)}</option>`).join("");
 const chips = (el, arr, name) => $(el).innerHTML = arr.map(x => `<label><input type="checkbox" name="${name}" value="${esc(x)}">${esc(x)}</label>`).join("");
@@ -378,9 +378,9 @@ function paper(){
   const reqs = JOB ? lines(JOB.requirements) : [];
   const qs = JOB ? lines(JOB.questions) : [];
   return `<div class="paper">
-    <div class="ph"><div><h1>${esc(CONFIG.COMPANY)}</h1><div class="note">${esc(CONFIG.ADDRESS)}</div></div>
+    <div class="ph"><div><h1>${esc(CONFIG.COMPANY)}</h1><div class="note">${esc(siteContact().address)}</div></div>
       <div style="text-align:right"><b style="font-size:16px">JOB APPLICATION FORM</b><div class="note">Office use – Ref: ____________</div></div></div>
-    <p class="note">Please write clearly in CAPITAL letters. Answer every question. Return the completed form to ${esc(CONFIG.ADDRESS)}, or take clear photos of each page and send them on WhatsApp. ${esc(CONFIG.CONTACT)}.</p>
+    <p class="note">Please write clearly in CAPITAL letters. Answer every question. Return the completed form to ${esc(siteContact().address)}, or take clear photos of each page and send them on WhatsApp. Contact: ${esc(siteContact().text)}.</p>
     <div class="sec"><h2>1. Position</h2>${L("Position applying for:" + (JOB ? " <b>" + esc(JOB.title) + " – " + esc(JOB.location) + "</b>" : ""))}${L("Reference number (if any):", "60%")}</div>
     <div class="sec"><h2>2. Personal details</h2>${L("Full name:")}<div class="cols">${L("Phone:")}${L("Email:")}${L("Town / address:")}${L("Gender:")}</div>${L("LinkedIn / portfolio (optional):")}</div>
     <div class="sec"><h2>3. Education (highest first)</h2><table><tr><th style="width:24%">Level (e.g. WASSCE, HND, BSc)</th><th>Course / programme</th><th>Institution</th><th style="width:11%">Year</th><th style="width:16%">Class / grade</th></tr>${rows(4,[1,2,3,4,5])}</table>

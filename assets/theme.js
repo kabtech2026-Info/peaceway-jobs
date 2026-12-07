@@ -48,3 +48,55 @@
   const go = () => { try{ applySite(JSON.parse(localStorage.getItem("jc_site") || "null")); }catch(e){} };
   document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", go) : go();
 })();
+
+/* Contact details and notice card (Dashboard → Settings). */
+(function(){
+  const e = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const waNum = n => { const d = String(n || "").replace(/\D/g, ""); return d.length === 10 && d[0] === "0" ? "233" + d.slice(1) : d; };
+  const COL = {brand:["var(--brand,#0f5c4a)","var(--brand-ink,#fff)"], info:["#1d4ed8","#fff"], important:["#b91c1c","#fff"], success:["#15803d","#fff"]};
+  const safeLink = u => /^(https?:\/\/|\/|#|[a-z0-9_-]+\.html)/i.test(String(u || "")) ? u : "";
+  function noticeHTML(n, closable, slim){
+    const [bg, fg] = COL[n.style] || COL.brand, link = safeLink(n.linkUrl);
+    return `<div class="jc-notice" role="status" style="background:${bg};color:${fg};border-radius:${slim ? 0 : 14}px;padding:${slim ? "10px 16px" : "16px 18px"};display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-family:system-ui,Arial,sans-serif;box-shadow:${slim ? "none" : "0 6px 18px rgba(0,0,0,.12)"}">
+      <span style="font-size:${slim ? 20 : 30}px">📢</span>
+      <div style="flex:1;min-width:200px">${n.title ? `<div style="font-weight:800;font-size:${slim ? 15 : 18}px">${e(n.title)}</div>` : ""}${n.message ? `<div style="font-size:${slim ? 14 : 15}px;opacity:.95;white-space:pre-line">${e(n.message)}</div>` : ""}</div>
+      ${n.linkText && link ? `<a href="${e(link)}" style="background:#fff;color:#1d2a26;text-decoration:none;font-weight:700;border-radius:10px;padding:9px 14px;font-size:14px">${e(n.linkText)} →</a>` : ""}
+      ${closable ? `<button type="button" aria-label="Close" style="background:none;border:0;color:inherit;font-size:24px;cursor:pointer;line-height:1;opacity:.8" onclick="JC_SITE.dismissNotice(this)">&times;</button>` : ""}</div>`;
+  }
+  const nkey = n => "jc_notice_closed_" + String((n.title || "") + (n.message || "")).length + "_" + String(n.title || "").slice(0, 20);
+  function applyNotice(n){
+    if(!document.body || document.body.hasAttribute("data-no-notice")) return;
+    document.querySelectorAll(".jc-notice-wrap").forEach(x => x.remove());
+    if(!n || !(n.title || n.message)) return;
+    try{ if(sessionStorage.getItem(nkey(n))) return; }catch(err){}
+    const slot = document.getElementById("noticeSlot");
+    const w = document.createElement("div"); w.className = "jc-notice-wrap"; w.dataset.key = nkey(n);
+    if(slot){ w.style.margin = "18px 0 0"; w.innerHTML = noticeHTML(n, true, false); slot.appendChild(w); }
+    else { w.innerHTML = noticeHTML(n, true, true); document.body.insertBefore(w, document.body.firstChild); }
+  }
+  function dismissNotice(btn){ const w = btn.closest(".jc-notice-wrap"); try{ sessionStorage.setItem(w.dataset.key, "1"); }catch(err){} w.remove(); }
+  function applyContact(c){
+    if(!c) return;
+    window.JC_CONTACT = c;
+    const parts = [];
+    if(c.phone) parts.push(`📞 <a href="tel:${e(c.phone.replace(/\s/g, ""))}">${e(c.phone)}</a>`);
+    if(c.whatsapp) parts.push(`💬 <a href="https://wa.me/${waNum(c.whatsapp)}" target="_blank" rel="noopener">WhatsApp ${e(c.whatsapp)}</a>`);
+    if(c.email) parts.push(`✉️ <a href="mailto:${e(c.email)}">${e(c.email)}</a>`);
+    const line = document.getElementById("contactLine"); if(line && parts.length) line.innerHTML = parts.join(" &nbsp;·&nbsp; ");
+    const ab = document.getElementById("aboutContact");
+    if(ab){
+      const l = parts.slice();
+      if(c.address) l.push("📍 " + e(c.address));
+      if(c.hours) l.push("🕒 " + e(c.hours));
+      if(c.portal) l.push(`🌐 <a href="${e(safeLink(c.portal) || "#")}" target="_blank" rel="noopener">${e(c.portal.replace(/^https?:\/\//, ""))}</a>`);
+      if(l.length) ab.innerHTML = l.join("<br>");
+    }
+    const fab = document.getElementById("fab");
+    if(fab && c.whatsapp){ fab.href = "https://wa.me/" + waNum(c.whatsapp) + "?text=" + encodeURIComponent("Hello, I'm contacting you about jobs."); fab.style.display = "inline-flex"; }
+    document.querySelectorAll(".js-contact").forEach(x => x.textContent = [c.phone && "call " + c.phone, c.whatsapp && "WhatsApp " + c.whatsapp, c.email && "email " + c.email].filter(Boolean).join(", ") || x.textContent);
+    document.dispatchEvent(new CustomEvent("jc-contact", {detail: c}));
+  }
+  Object.assign(window.JC_SITE, { noticeHTML, applyNotice, dismissNotice, applyContact, waNum });
+  const go = () => { try{ applyContact(JSON.parse(localStorage.getItem("jc_contact") || "null")); applyNotice(JSON.parse(localStorage.getItem("jc_notice") || "null")); }catch(err){} };
+  document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", go) : go();
+})();
