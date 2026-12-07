@@ -145,6 +145,21 @@
   .vbanner{display:flex;align-items:center;gap:10px;background:#fdecea;color:#7a1c16;border-radius:12px;padding:10px 12px;margin:10px 0 2px;text-decoration:none;font-size:14px}
   .vbanner > span:nth-child(2){flex:1}
   .vbanner b{color:#b3261e}
+  .brand-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .brand-row .logo{height:44px;width:auto;max-width:160px;object-fit:contain;background:#fff;border-radius:8px;padding:3px}
+  .topnav{margin-left:auto;display:flex;gap:16px}
+  .topnav a{color:var(--brand-ink,#fff);text-decoration:none;font-weight:600;font-size:15px;opacity:.9}
+  .topnav a:hover{opacity:1;text-decoration:underline}
+  .hero-art img.is-photo{border-radius:18px 18px 0 0;object-fit:cover;aspect-ratio:600/380;width:100%;max-width:520px}
+  .about{display:grid;grid-template-columns:1fr;gap:22px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;align-items:center}
+  @media(min-width:800px){.about{grid-template-columns:.9fr 1.1fr;padding:26px}}
+  .about-pic img{width:100%;border-radius:12px;background:#eef4f1}
+  .about-pic img.is-photo{aspect-ratio:4/3;object-fit:cover}
+  .about-text p{margin:0 0 10px;color:#33413c}
+  .about-list{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px}
+  .about-list li{padding-left:28px;position:relative}
+  .about-list li::before{content:"✓";position:absolute;left:0;top:0;width:20px;height:20px;border-radius:50%;background:var(--brand-soft);color:var(--brand);font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
+  .about-contact{margin-top:12px;font-size:14px;color:var(--muted)}
   .pay{font-size:14px;font-weight:600;color:var(--brand-dark);margin:-4px 0 8px}
   .jbtns{display:grid;grid-template-columns:1fr 1.3fr;gap:8px}
   .jbtns .btn{padding:12px 10px}
@@ -167,7 +182,11 @@
 <header class="hero">
   <div class="wrap hero-grid">
     <div>
-      <div class="brand" id="siteName">Job Connect</div>
+      <div class="brand-row">
+        <img data-logo class="logo" alt="Company logo" hidden>
+        <span class="brand" id="siteName">Job Connect</span>
+        <nav class="topnav"><a href="#jobs-section">Jobs</a><a href="#about">About us</a></nav>
+      </div>
       <h1>Find work.<br><em>Find workers.</em></h1>
       <p>Job seekers: tell us what you can do, and we will call you when a suitable job comes up. Employers: tell us who you need, and we will connect you with people ready to work.</p>
       <div class="cta">
@@ -177,7 +196,7 @@
       </div>
       <div class="trust"><span>Free to register</span><span>Takes 2 minutes</span><span>Friends can fill for you</span><span>Can't read? Send a voice note</span></div>
     </div>
-    <div class="hero-art"><img src="images/seekers.svg" alt="Job seekers ready to work: a tailor, a builder and a caterer" width="600" height="380"></div>
+    <div class="hero-art"><img data-hero src="images/seekers.svg" alt="Job seekers ready to work" width="600" height="380"></div>
   </div>
 </header>
 
@@ -218,6 +237,19 @@
           </ul>
           <button class="btn accent" onclick="openEmployer()">I want to hire</button>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="about">
+    <div class="about">
+      <div class="about-pic"><img data-about-photo src="images/employers.svg" alt="About our company" loading="lazy"></div>
+      <div class="about-body">
+        <h2 class="sec" id="aboutTitle">About us</h2>
+        <div id="aboutText" class="about-text"><p>Loading…</p></div>
+        <ul id="aboutServices" class="about-list" hidden></ul>
+        <div class="about-contact" id="aboutContact"></div>
+        <div class="btns" style="margin-top:14px"><button class="btn" onclick="openSeeker()">Register as a job seeker</button><button class="btn accent" onclick="openEmployer()">Hire workers</button></div>
       </div>
     </div>
   </section>
@@ -700,6 +732,10 @@ const want = (new URLSearchParams(location.search).get("for") || location.hash.s
 if(want === "seeker" || want === "seekers") openSeeker();
 else if(want === "employer" || want === "employers") openEmployer();
 
+$("aboutContact").innerHTML = `📞 ${esc(CONFIG.CONTACT)}<br>📍 ${esc(CONFIG.ADDRESS)}`;
+if(!localStorage.getItem("jc_site")) JC_SITE.apply({title: "About " + CONFIG.COMPANY,
+  text: CONFIG.COMPANY + " is a recruitment and staffing company. We connect job seekers – skilled and unskilled – with employers who need reliable workers.\n\nRegistration is free, and people who cannot read or write can register with a voice note.",
+  services: "Recruitment of permanent and casual workers\nMatching job seekers to employers\nScreening and shortlisting candidates"});
 loadJobs();
 </script>
 </body>

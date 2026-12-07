@@ -103,6 +103,7 @@
 <!-- App -->
 <div id="appView" hidden>
   <div class="bar"><div class="wrapx">
+    <img data-logo alt="" hidden style="height:34px;max-width:120px;object-fit:contain;background:#fff;border-radius:6px;padding:2px">
     <b id="coName">Recruiter dashboard</b><span class="small muted" style="color:#cfe7de">Recruitment</span>
     <span class="sp"></span>
     <button onclick="load()">↻ Refresh</button>
@@ -182,6 +183,7 @@ async function load(){
   $("coName").textContent = D.company;
   D.tpl = {}; D.templates.forEach(t => D.tpl[t.Key] = t);
   if(D.theme){ JC_THEME.apply(D.theme); try{ localStorage.setItem("jc_theme", JSON.stringify(D.theme)); }catch(e){} }
+  if(D.about) saveSiteLocal();
   render();
 }
 
@@ -256,7 +258,7 @@ function renderSeekers(){
   const list = seekerList();
   const jobs = [...new Set(D.seekers.map(r => String(r["Job / Interest"]).split(" – ")[0]))];
   $("panel").innerHTML = filterBar("s", [["q","Search name, town, phone, ref…"],["job","All interests",jobs],["status","All statuses",D.options.followUp],["skill","All skills",SKILLS],["voice","All entries",["🎤 Voice notes only"]]]) +
-    `<div class="bulk ${SEL.size?"on":""}" id="bulk"><b>${SEL.size} selected</b><button class="btn sm" onclick="openBulk('seekers')">✉️ Message selected</button><button class="btn sm" onclick="SEL.clear();render()">Clear</button></div>` +
+    `<div class="bulk ${SEL.size?"on":""}" id="bulk"><b>${SEL.size} selected</b><button class="btn sm" onclick="openBulk('seekers')">✉️ Message selected</button><button class="btn sm" onclick="delRows('seekers',[...SEL])">🗑️ Delete selected</button><button class="btn sm" onclick="SEL.clear();render()">Clear</button></div>` +
     `<div class="list"><div class="li head"><span><input type="checkbox" onclick="selAll(this.checked)" ${list.length && list.every(r => SEL.has(r["Ref No"]))?"checked":""}></span><span>Name</span><span class="hide-m">Interest</span><span class="hide-m">Skills</span><span class="hide-m">Town</span><span>Status</span><span class="hide-m">Date</span></div>` +
     (list.length ? list.map(r => `<div class="li" onclick="openSeeker('${esc(r["Ref No"])}')">
       <span onclick="event.stopPropagation()"><input type="checkbox" ${SEL.has(r["Ref No"])?"checked":""} onchange="tog('${esc(r["Ref No"])}',this.checked)"></span>
@@ -328,6 +330,7 @@ function renderJobs(){
           ${matches && String(j.status).toLowerCase() === "open" ? `<button class="btn sm" style="background:#d97706" onclick="alertJob('${esc(j.id)}')">📢 Alert ${matches} matching</button>` : ""}
           <button class="btn ghost sm" onclick="openJobModal('${esc(j.id)}')">✏️ Edit</button>
           <button class="btn ghost sm" onclick="toggleJob('${esc(j.id)}')">${String(j.status).toLowerCase() === "open" ? "Close" : "Reopen"}</button>
+          <button class="btn ghost sm" style="color:var(--err);border-color:#f5b5ae" onclick="delRows('jobs',['${esc(j.id)}'])">🗑️ Delete</button>
         </div></div>`;
     }).join("") + `</div>`;
 }
@@ -335,6 +338,104 @@ function inviteJob(id){
   SEL = new Set(D.seekers.filter(r => String(r["Job ID"]) === String(id) && !r["Application Ref"]).map(r => r["Ref No"]));
   openBulk("seekers", "APPLY_INVITE");
 }
+
+/* ================= Delete ================= */
+async function delRows(sheet, refs){
+  refs = (refs || []).filter(Boolean);
+  if(!refs.length) return;
+  const keyOf = r => r["Ref No"] || r["App Ref"];
+  const names = sheet === "jobs" ? refs.map(id => (jobById(id) || {}).title || id)
+    : refs.map(ref => { const r = D[sheet].find(x => keyOf(x) === ref) || {}; return (r["Full Name"] || r["Business / Employer"] || ref) + " (" + ref + ")"; });
+  const what = {seekers:"job seeker", employers:"employer request", applications:"application", jobs:"job"}[sheet];
+  const msg = refs.length === 1 ? `Delete ${what} "${names[0]}" permanently?` : `Delete ${refs.length} ${what}s permanently?\n\n` + names.slice(0, 8).join("\n") + (names.length > 8 ? "\n…" : "");
+  if(!confirm(msg + "\n\nThis cannot be undone." + (sheet === "seekers" || sheet === "employers" ? " Any voice note is deleted too." : ""))) return;
+  try{
+    const r = await call({action:"admin_delete", sheet, refs});
+    if(!r.ok) throw new Error(r.error || "Not deleted");
+    if(sheet === "jobs") D.jobs = D.jobs.filter(j => !refs.includes(j.id));
+    else D[sheet] = D[sheet].filter(x => !refs.includes(keyOf(x)));
+    if(sheet === "applications") D.seekers.forEach(s => { if(refs.includes(s["Application Ref"])) s["Application Ref"] = ""; });
+    D.messages = D.messages.filter(m => !refs.includes(m.Ref));
+    refs.forEach(x => SEL.delete(x));
+    closeDrawer(); render(); toast(`Deleted ${r.deleted ?? refs.length} ✓`);
+  }catch(e){ toast(e.message); }
+}
+
+/* ================= Settings: About the company, logo & pictures ================= */
+const SLOTS = [
+  ["logo", "Company logo", "Shown at the top of every page. A PNG with a clear background works best.", 500, "image/png"],
+  ["hero", "Main picture (top of home page)", "Replaces the drawing at the top of the home page. A wide photo looks best.", 1600, "image/jpeg"],
+  ["photo", "About us picture", "Shown beside the About us text – e.g. your office, team or workers on the job.", 1400, "image/jpeg"]
+];
+function aboutCard(){
+  const a = D.about || {};
+  const url = k => JC_SITE.media(k);
+  return `<div class="card" style="grid-column:1/-1">
+    <h2 style="margin:0 0 4px;font-size:19px">🏢 About the company</h2>
+    <p class="hint" style="margin:0 0 6px">This appears in the <b>About us</b> section of the home page. Replace the sample text with what ${esc(D.company)} really does.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px">
+      <div>
+        <label>Heading</label><input class="field" id="abTitle" value="${esc(a.title)}">
+        <label>What the company does <span class="opt">(leave an empty line between paragraphs)</span></label>
+        <textarea class="field" id="abText" rows="7">${esc(a.text)}</textarea>
+        <label>Services <span class="opt">(one per line – shown with ✓ ticks)</span></label>
+        <textarea class="field" id="abServices" rows="5">${esc(a.services)}</textarea>
+        <button class="btn accent" style="margin-top:12px" id="abSave">Save About us</button>
+      </div>
+      <div>
+        ${SLOTS.map(([slot, label, hint]) => `<div style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;display:flex;gap:12px;align-items:center">
+          <div style="width:${slot === "logo" ? 90 : 130}px;height:90px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden;
+            ${a[slot] ? "background:#f3f6f5" : "border:2px dashed #c9d6d1;background:#fafcfb;color:var(--muted);font-size:12px;text-align:center;padding:4px"}">
+            ${a[slot] ? `<img src="${esc(url(a[slot]))}" alt="" style="max-width:100%;max-height:100%;object-fit:${slot === "logo" ? "contain" : "cover"};${slot === "logo" ? "" : "width:100%;height:100%"}">` : (slot === "logo" ? "YOUR<br>LOGO" : "PICTURE<br>placeholder")}
+          </div>
+          <div style="flex:1;min-width:0"><b style="font-size:14px">${label}</b><div class="hint" style="margin:2px 0 8px">${hint}</div>
+            <label class="btn sm" style="margin:0;cursor:pointer">${a[slot] ? "Replace" : "Upload"}<input type="file" accept="image/png,image/jpeg,image/webp" hidden onchange="uploadPic('${slot}', this)"></label>
+            ${a[slot] ? `<button class="btn ghost sm" onclick="removePic('${slot}')">Remove</button>` : ""}
+            <span id="up_${slot}" class="hint"></span></div></div>`).join("")}
+        <p class="hint">Pictures are made smaller automatically before uploading, so phone photos are fine. They are stored in your R2 bucket.</p>
+      </div>
+    </div></div>`;
+}
+function resizeImage(file, max, type){
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      const g = c.getContext("2d");
+      if(type === "image/jpeg"){ g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); }
+      g.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      const data = c.toDataURL(type, 0.85); res({b64: data.split(",")[1], mime: type, dataUrl: data});
+    };
+    img.onerror = () => rej(new Error("Could not read this picture. Try a JPG or PNG."));
+    img.src = url;
+  });
+}
+async function uploadPic(slot, input){
+  const f = input.files && input.files[0]; if(!f) return;
+  const [, , , max, type] = SLOTS.find(s => s[0] === slot);
+  $("up_" + slot).textContent = " Uploading…";
+  try{
+    const pic = await resizeImage(f, max, type);
+    const r = await call({action:"admin_media_upload", slot, b64: pic.b64, mime: pic.mime, dataUrl: pic.dataUrl});
+    if(!r.ok) throw new Error(r.error || "Upload failed");
+    D.about = r.about; saveSiteLocal(); render(); toast("Picture saved ✓ – it now shows on the website");
+  }catch(e){ $("up_" + slot).textContent = " " + e.message; }
+}
+async function removePic(slot){
+  if(!confirm("Remove this picture? The website will show the default drawing again.")) return;
+  try{ const r = await call({action:"admin_media_remove", slot}); if(!r.ok) throw new Error(r.error); D.about = r.about; saveSiteLocal(); render(); toast("Removed"); }
+  catch(e){ toast(e.message); }
+}
+async function saveAbout(){
+  const b = $("abSave"); b.disabled = true; b.textContent = "Saving…";
+  try{
+    const r = await call({action:"admin_about_save", title: $("abTitle").value, text: $("abText").value, services: $("abServices").value});
+    if(!r.ok) throw new Error(r.error || "Not saved");
+    D.about = r.about; saveSiteLocal(); toast("About us saved ✓");
+  }catch(e){ toast(e.message); } finally{ b.disabled = false; b.textContent = "Save About us"; }
+}
+function saveSiteLocal(){ try{ localStorage.setItem("jc_site", JSON.stringify(D.about)); if(DEMO) localStorage.setItem("jc_demo_site", JSON.stringify(D.about)); }catch(e){} JC_SITE.apply(D.about); }
 
 /* ================= Settings: colours, team, password ================= */
 const PRESETS = [
@@ -345,6 +446,7 @@ const PRESETS = [
 function renderSettings(){
   const t = D.theme || {brand:"#0f5c4a", accent:"#f2a516"};
   $("panel").innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start">
+    ${aboutCard()}
     <div class="card">
       <h2 style="margin:0 0 4px;font-size:19px">🎨 Site colours</h2>
       <p class="hint" style="margin:0 0 12px">Changes the colours of the whole website and this dashboard. Visitors see the new colours on their next visit.</p>
@@ -399,6 +501,7 @@ function renderSettings(){
   });
   $("cReset").onclick = () => pick("#0f5c4a", "#f2a516");
   $("cSave").onclick = saveColours;
+  $("abSave").onclick = saveAbout;
   preview();
 }
 function preview(){
@@ -583,7 +686,8 @@ function openSeeker(ref){
     ${r["Application Ref"] ? `<p style="margin:8px 0 0"><button class="btn ghost sm" onclick="openApp('${esc(r["Application Ref"])}')">Open full application →</button></p>` : ""}</div>
     ${statusBox("seekers", r["Ref No"], [["Follow-up Status", D.options.followUp, r["Follow-up Status"]]], (r["Voice Note"] ? [["Full Name", isVoiceName(r["Full Name"]) ? "" : r["Full Name"], "Type the name you heard"],["Town", String(r["Town"]).startsWith("(") ? "" : r["Town"], "Town you heard"]] : []).concat([["Your Remarks", r["Your Remarks"]]]))}
     ${composer("seekers", r, job)}
-    ${history(r["Ref No"])}`);
+    ${history(r["Ref No"])}
+    <div class="sec" style="border-color:#f5b5ae"><button class="btn danger sm" onclick="delRows('seekers',[${JSON.stringify(r["Ref No"]).replace(/"/g,'&quot;')}])">🗑️ Delete this job seeker</button><p class="hint" style="margin-top:6px">Removes it permanently, with its voice note and message history.</p></div>`);
 }
 
 function openEmp(ref){
@@ -594,7 +698,8 @@ function openEmp(ref){
     <p style="margin:10px 0 0" class="btns"><button class="btn sm accent" onclick="openJobModal(null,'${esc(ref)}')">📢 Post as a job</button><button class="btn ghost sm" onclick="matchEmp('${esc(ref)}')">Find matching job seekers →</button></p></div>
     ${statusBox("employers", r["Ref No"], [["Follow-up Status", D.options.empFollowUp, r["Follow-up Status"]]], (r["Voice Note"] ? [["Business / Employer", isVoiceName(r["Business / Employer"]) ? "" : r["Business / Employer"], "Name you heard"],["Contact Person", String(r["Contact Person"]).startsWith("(") ? "" : r["Contact Person"]],["Location", r["Location"]]] : []).concat([["Your Remarks", r["Your Remarks"]]]))}
     ${composer("employers", r, null)}
-    ${history(r["Ref No"])}`);
+    ${history(r["Ref No"])}
+    <div class="sec" style="border-color:#f5b5ae"><button class="btn danger sm" onclick="delRows('employers',[${JSON.stringify(r["Ref No"]).replace(/"/g,'&quot;')}])">🗑️ Delete this employer request</button><p class="hint" style="margin-top:6px">Removes it permanently, with its voice note and message history.</p></div>`);
 }
 function matchEmp(ref){
   const r = D.employers.find(x => x["Ref No"] === ref);
@@ -625,7 +730,8 @@ function openApp(ref){
         <p class="hint">Education vs. the job's minimum, years of experience, requirements met, completeness of written answers, availability and referees. Use it to sort – then judge for yourself.</p></div>
       ${statusBox("applications", r["App Ref"], [["Decision", D.options.decisions, r["Decision"] || "Pending"]], [["Interview Score", r["Interview Score"], "0 – 100"],["Interview Date", r["Interview Date"], "e.g. Mon 12 Jan 2027, 10:00am"],["Recruiter Notes", r["Recruiter Notes"]]])}
     </div>
-    <div id="iMsg" hidden>${composer("applications", r, job)}${history(r["App Ref"])}</div>`);
+    <div id="iMsg" hidden>${composer("applications", r, job)}${history(r["App Ref"])}</div>
+    <div class="sec" style="border-color:#f5b5ae"><button class="btn danger sm" onclick="delRows('applications',[${JSON.stringify(r["App Ref"]).replace(/"/g,'&quot;')}])">🗑️ Delete this application</button><p class="hint" style="margin-top:6px">Removes it permanently, with its voice note and message history.</p></div>`);
 }
 function itab(b, id){ [...$("itabs").children].forEach(x => x.classList.remove("on")); b.classList.add("on"); ["iCv","iAns","iScore","iMsg"].forEach(x => $(x).hidden = x !== id); }
 function printCV(){ const p = $("printArea"); p.innerHTML = window._cv; p.hidden = false; window.print(); setTimeout(() => p.hidden = true, 500); }
@@ -796,6 +902,10 @@ function demoWav(){
 function demoCall(b){
   if(b.action === "admin_audio") return {ok:true, mime:"audio/wav", b64: demoWav()};
   if(b.action === "admin_settings_save"){ DEMO_DATA.theme = b.theme; return {ok:true, theme: b.theme}; }
+  if(b.action === "admin_about_save"){ Object.assign(DEMO_DATA.about, {title:b.title, text:b.text, services:b.services}); return {ok:true, about: DEMO_DATA.about}; }
+  if(b.action === "admin_media_upload"){ DEMO_DATA.about[b.slot] = b.dataUrl; return {ok:true, about: DEMO_DATA.about}; }
+  if(b.action === "admin_media_remove"){ DEMO_DATA.about[b.slot] = ""; return {ok:true, about: DEMO_DATA.about}; }
+  if(b.action === "admin_delete"){ return {ok:true, deleted: b.refs.length}; }
   if(b.action === "admin_team_add"){ DEMO_DATA.admins.push({email: b.email, since: "today"}); return {ok:true}; }
   if(b.action === "admin_team_remove"){ DEMO_DATA.admins = DEMO_DATA.admins.filter(a => a.email !== b.email); return {ok:true}; }
   if(b.action === "admin_job_save"){
@@ -831,6 +941,8 @@ const DEMO_DATA = {
   ok:true, company: CONFIG.COMPANY, siteUrl: CONFIG.SITE_URL, contact:"024 000 0000", smsEnabled:false, me:"you@example.com",
   theme: (() => { try{ return JSON.parse(localStorage.getItem("jc_demo_theme")) || {brand:"#0f5c4a", accent:"#f2a516"}; }catch(e){ return {brand:"#0f5c4a", accent:"#f2a516"}; } })(),
   admins:[{email:"you@example.com", since:"6 Dec 2026"}],
+  about: (() => { try{ return JSON.parse(localStorage.getItem("jc_demo_site")) || null; }catch(e){ return null; } })() ||
+    {title:"About " + CONFIG.COMPANY, text: CONFIG.COMPANY + " is a recruitment and staffing company based in Agogo, Ashanti Region. We connect job seekers with employers who need reliable workers.", services:"Recruitment of permanent and casual workers\nMatching job seekers to employers", logo:"", hero:"", photo:""},
   jobs: DEMO_JOBS.map(j => Object.assign({status:"Open", interviewDate:"Mon 12 Jan 2027, 10:00am", interviewVenue:"Peaceway Limited office, Agogo"}, j)),
   seekers:[
     {"Ref No":"JS-0001","Date":"2 Dec 2026","Job / Interest":"Delivery Rider – Agogo","Full Name":"Kwabena Mensah","Phone":"0241234567","WhatsApp":"","Gender":"Male","Town":"Agogo","Skills":"Driving, Delivery / Rider","Other Skills":"Motorbike licence Cat. A","Can Read/Write":"Yes","Education":"JHS / BECE","Experience":"3 – 5 years","Can Start":"Immediately","Note":"","Filled By":"Self","Follow-up Status":"New","Job ID":"J003"},

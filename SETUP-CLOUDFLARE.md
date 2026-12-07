@@ -50,6 +50,16 @@ Go to **Dashboard → ⚙️ Settings → 🎨 Site colours**:
 - **Back to default** returns to the original green and gold.
 Note: the drawings and the WhatsApp preview pictures keep their own colours.
 
+## 5b. About us, logo & pictures
+Go to **Dashboard → ⚙️ Settings → 🏢 About the company**:
+- **Heading, What the company does, Services**: type Peaceway's real description and services (one per line), then click **Save About us**. This appears in the **About us** section of the home page.
+- **Company logo / Main picture / About us picture**: click **Upload** (or **Replace**) and choose a photo from your phone or computer. Pictures are shrunk automatically and stored in your R2 bucket under `site/`. **Remove** brings back the default drawing.
+
+## 5c. Deleting
+- **Job seekers / Employers / Applications:** open the record → **🗑️ Delete this …** at the bottom. On the Job seekers list you can tick several → **🗑️ Delete selected**.
+- **Jobs:** on each job card → **🗑️ Delete** (or **Close** to just hide it).
+Deleting is permanent. Voice notes and message history for that person are removed too.
+
 ## 6. Automatic SMS (optional – Arkesel)
 Add `ARKESEL_API_KEY` (**Secret**) and `SMS_SENDER` (your registered sender ID, max 11 characters) in the Worker's Variables. Automatic acknowledgements and the dashboard SMS buttons then switch on by themselves. People who register **by voice** aren't sent an SMS; you call them back.
 Email replies open your own email app with the message ready.

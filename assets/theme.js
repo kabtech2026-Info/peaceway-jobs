@@ -25,3 +25,26 @@
   window.JC_THEME = { apply: applyTheme, contrast, ink, mix };
   try{ applyTheme(JSON.parse(localStorage.getItem("jc_theme") || "null")); }catch(e){}
 })();
+
+/* Company logo, pictures and "About us" text chosen by the admin (Dashboard → Settings → About the company). */
+(function(){
+  const media = k => !k ? "" : /^data:/.test(k) ? k : ((typeof CONFIG !== "undefined" && CONFIG.API_URL) ? CONFIG.API_URL + "?action=media&k=" + encodeURIComponent(k) : "");
+  const e = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  function applySite(a){
+    if(!a) return;
+    const logo = media(a.logo);
+    document.querySelectorAll("img[data-logo]").forEach(img => { if(logo){ img.src = logo; img.hidden = false; } else img.hidden = true; });
+    const hero = media(a.hero);
+    document.querySelectorAll("img[data-hero]").forEach(img => { if(hero){ img.src = hero; img.classList.add("is-photo"); } });
+    const photo = media(a.photo);
+    document.querySelectorAll("img[data-about-photo]").forEach(img => { if(photo){ img.src = photo; img.classList.add("is-photo"); } });
+    const t = document.getElementById("aboutTitle"); if(t && a.title) t.textContent = a.title;
+    const x = document.getElementById("aboutText");
+    if(x && a.text != null) x.innerHTML = String(a.text).split(/\n\s*\n/).filter(p => p.trim()).map(p => `<p>${e(p.trim()).replace(/\n/g, "<br>")}</p>`).join("");
+    const sv = document.getElementById("aboutServices");
+    if(sv && a.services != null){ const l = String(a.services).split(/\n+/).map(s => s.trim()).filter(Boolean); sv.innerHTML = l.map(s => `<li>${e(s)}</li>`).join(""); sv.hidden = !l.length; }
+  }
+  window.JC_SITE = { apply: applySite, media };
+  const go = () => { try{ applySite(JSON.parse(localStorage.getItem("jc_site") || "null")); }catch(e){} };
+  document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", go) : go();
+})();

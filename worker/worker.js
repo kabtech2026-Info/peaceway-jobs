@@ -162,6 +162,23 @@ function jobPublic(j, withInterview = false) {
 }
 const getJob = (env, id) => id ? one(env, "SELECT * FROM jobs WHERE id = ?", String(id)) : null;
 
+function defaultAbout(env) {
+  const c = cfg(env).company;
+  return {
+    title: "About " + c,
+    text: c + " is a recruitment and staffing company based in Agogo, Ashanti Region. We connect job seekers – skilled and unskilled – with employers who need reliable workers: from casual labourers and kenkey packaging helpers to nurses, pharmacy attendants and office staff.\n\nRegistration is free for job seekers, and people who cannot read or write can register with a simple voice note.",
+    services: "Recruitment of permanent and casual workers\nMatching job seekers to employers\nScreening and shortlisting candidates\nFree registration for job seekers – even by voice note",
+    logo: "", hero: "", photo: ""
+  };
+}
+async function getAbout(env) {
+  const r = await one(env, "SELECT value FROM settings WHERE key = 'about'");
+  try { return Object.assign(defaultAbout(env), r ? JSON.parse(r.value) : {}); } catch { return defaultAbout(env); }
+}
+const saveSetting = (env, key, val) => run(env, "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", key, JSON.stringify(val));
+const IMG_EXT = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
+const MEDIA_KEY = /^site\/(logo|hero|photo)-\d+\.(png|jpg|webp)$/;
+
 async function getTheme(env) {
   const r = await one(env, "SELECT value FROM settings WHERE key = 'theme'");
   try { return Object.assign({}, DEFAULT_THEME, r ? JSON.parse(r.value) : {}); } catch { return { ...DEFAULT_THEME }; }
@@ -439,7 +456,7 @@ async function admin(env, d) {
         all(env, "SELECT email, created_at FROM admins ORDER BY created_at")
       ]);
       return {
-        ok: true, me, company: c.company, siteUrl: c.site, contact: c.contact, smsEnabled: !!env.ARKESEL_API_KEY, theme: await getTheme(env),
+        ok: true, me, company: c.company, siteUrl: c.site, contact: c.contact, smsEnabled: !!env.ARKESEL_API_KEY, theme: await getTheme(env), about: await getAbout(env),
         admins: admins.map(a => ({ email: a.email, since: fmtDate(a.created_at) })),
         jobs: jobs.map(j => jobPublic(j, true)), seekers: seekers.map(r => toRow("seekers", r)), employers: employers.map(r => toRow("employers", r)),
         applications: apps.map(r => toRow("applications", r)),
@@ -501,6 +518,53 @@ async function admin(env, d) {
       await run(env, "INSERT INTO settings (key, value) VALUES ('theme', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", JSON.stringify(theme));
       return { ok: true, theme };
     }
+    case "admin_about_save": {
+      const a = await getAbout(env);
+      a.title = String(d.title || "").trim().slice(0, 120) || defaultAbout(env).title;
+      a.text = String(d.text || "").trim().slice(0, 4000);
+      a.services = String(d.services || "").trim().slice(0, 2000);
+      await saveSetting(env, "about", a);
+      return { ok: true, about: a };
+    }
+    case "admin_media_upload": {
+      if (!env.VOICE) return { ok: false, error: "R2 bucket not connected (binding VOICE)." };
+      const slot = String(d.slot || ""), mime = String(d.mime || "");
+      if (!["logo", "hero", "photo"].includes(slot)) return { ok: false, error: "Unknown picture slot." };
+      if (!IMG_EXT[mime]) return { ok: false, error: "Please use a PNG, JPG or WEBP picture." };
+      if (!d.b64 || String(d.b64).length > 4500000) return { ok: false, error: "Picture too large (max about 3 MB)." };
+      const key = `site/${slot}-${Date.now()}.${IMG_EXT[mime]}`;
+      await env.VOICE.put(key, b64ToBytes(d.b64), { httpMetadata: { contentType: mime } });
+      const a = await getAbout(env);
+      if (a[slot] && MEDIA_KEY.test(a[slot])) await env.VOICE.delete(a[slot]);
+      a[slot] = key;
+      await saveSetting(env, "about", a);
+      return { ok: true, about: a };
+    }
+    case "admin_media_remove": {
+      const slot = String(d.slot || "");
+      if (!["logo", "hero", "photo"].includes(slot)) return { ok: false, error: "Unknown picture slot." };
+      const a = await getAbout(env);
+      if (a[slot] && MEDIA_KEY.test(a[slot]) && env.VOICE) await env.VOICE.delete(a[slot]);
+      a[slot] = "";
+      await saveSetting(env, "about", a);
+      return { ok: true, about: a };
+    }
+    case "admin_delete": {
+      const TABLE = { seekers: ["seekers", "ref"], employers: ["employers", "ref"], applications: ["applications", "ref"], jobs: ["jobs", "id"] }[d.sheet];
+      if (!TABLE) return { ok: false, error: "Bad sheet" };
+      const refs = (Array.isArray(d.refs) ? d.refs : [d.ref]).map(String).filter(Boolean).slice(0, 200);
+      let deleted = 0;
+      for (const ref of refs) {
+        const row = await one(env, `SELECT * FROM ${TABLE[0]} WHERE ${TABLE[1]} = ?`, ref);
+        if (!row) continue;
+        if (row.voice_key && env.VOICE) await env.VOICE.delete(row.voice_key);
+        await run(env, `DELETE FROM ${TABLE[0]} WHERE ${TABLE[1]} = ?`, ref);
+        if (d.sheet !== "jobs") await run(env, "DELETE FROM messages WHERE ref = ?", ref);
+        if (d.sheet === "applications") await run(env, "UPDATE seekers SET application_ref = NULL WHERE application_ref = ?", ref);
+        deleted++;
+      }
+      return { ok: true, deleted };
+    }
     case "admin_team_add": {
       const email = String(d.email || "").trim().toLowerCase(), pw = String(d.password || "");
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { ok: false, error: "Enter a valid email." };
@@ -543,7 +607,15 @@ export default {
           return json({ ok: true, jobs: rows.map(j => jobPublic(j)) });
         }
         if (a === "job") { const j = await getJob(env, url.searchParams.get("id")); return json(j ? { ok: true, job: jobPublic(j) } : { ok: false, error: "Job not found" }); }
-        if (a === "settings") return json({ ok: true, theme: await getTheme(env) });
+        if (a === "settings") return json({ ok: true, theme: await getTheme(env), about: await getAbout(env) });
+        if (a === "media") {
+          const k = url.searchParams.get("k") || "";
+          if (!MEDIA_KEY.test(k) || !env.VOICE) return new Response("Not found", { status: 404, headers: cors });
+          const obj = await env.VOICE.get(k);
+          if (!obj) return new Response("Not found", { status: 404, headers: cors });
+          return new Response(obj.body, { headers: { ...cors, "Content-Type": (obj.httpMetadata && obj.httpMetadata.contentType) || "image/jpeg",
+            "Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff" } });
+        }
         return json({ ok: true, message: "Job Connect API is running.", company: cfg(env).company });
       }
       if (req.method !== "POST") return json({ ok: false, error: "Method not allowed" }, 405);
